@@ -1,0 +1,38 @@
+import unittest
+import pandas as pd
+from src.cost_of_capital import *
+from src.capital_data import parse_treasury,parse_returns
+
+class CF02Tests(unittest.TestCase):
+    def test_wacc(self):
+        a=CapitalInputs(.04,1.4,.05,.05,.2,.2)
+        self.assertAlmostEqual(calculate(a)["wacc"],.096)
+        self.assertAlmostEqual(calculate(replace_input(a))["wacc"],.112)
+    def test_leverage(self):
+        self.assertAlmostEqual(relever(unlever(1.4,.25,.2),.25,.2),1.4)
+        self.assertAlmostEqual(market_debt_weight(200,800),.2)
+        self.assertAlmostEqual(interest_cost(50,900,1100),.05)
+    def test_beta(self):
+        x=[i/100 for i in range(-10,10)]
+        b=estimate_beta(pd.DataFrame({"market":x,"stock":[.001+1.5*v for v in x]}))
+        self.assertAlmostEqual(b["beta"],1.5)
+        self.assertAlmostEqual(b["r_squared"],1)
+    def test_data(self):
+        self.assertAlmostEqual(parse_treasury(b"Date,10 Yr\n01/02/2024,4.0\n").risk_free.iloc[0],.04)
+        with self.assertRaises(ValueError):
+            parse_returns(b"date,market,stock\n2024-01-01,.01,.02\n2024-01-01,.02,.03\n")
+    def test_invalid(self):
+        with self.assertRaises(ValueError):
+            calculate(CapitalInputs(.04,1,.05,.05,.2,1))
+        with self.assertRaises(ValueError):
+            dcf_patch(CapitalInputs(.04,1,.05,.05,.2,.2,.02))
+    def test_app(self):
+        from streamlit.testing.v1 import AppTest
+        app=AppTest.from_file("app_cf02.py").run(timeout=30)
+        self.assertFalse(app.exception)
+        self.assertEqual(app.metric[0].value,"9.60%")
+        self.assertEqual(len(app.tabs),6)
+
+def replace_input(a):
+    from dataclasses import replace
+    return replace(a,country_premium=.02)

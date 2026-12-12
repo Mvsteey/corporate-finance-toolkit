@@ -1,0 +1,107 @@
+import json
+from dataclasses import replace
+import pandas as pd
+import streamlit as st
+import plotly.graph_objects as go
+from src.cost_of_capital import *
+from src.capital_data import treasury_yields,parse_returns
+from src.presentation import chart
+
+st.set_page_config(page_title="CF02 | Cost of capital",layout="wide")
+st.title("Cost of capital | CF02")
+st.caption("Corporate Finance Toolkit / Capital markets research")
+st.sidebar.header("Capital assumptions")
+def rate(label,value):
+    return st.sidebar.number_input(label,value=value,step=.25,format="%.2f")/100
+rf=rate("Risk-free rate (%)",4.)
+beta=st.sidebar.number_input("Levered beta",value=1.4,step=.1)
+erp=rate("Mature-market ERP (%)",5.)
+kd=rate("Pre-tax debt cost (%)",5.)
+tax=st.sidebar.slider("Tax rate (%)",0,100,20)/100
+dw=st.sidebar.slider("Debt weight (%)",0,95,20)/100
+crp=rate("Country risk premium (%)",0.)
+exposure=st.sidebar.number_input("Country exposure",min_value=0.,value=1.)
+a=CapitalInputs(rf,beta,erp,kd,tax,dw,crp,exposure)
+try:
+    r=calculate(a)
+except ValueError as exc:
+    st.error(str(exc))
+    st.stop()
+for c,k,v in zip(st.columns(4),["WACC","Cost of equity","After-tax debt","Levered beta"],[f"{r['wacc']:.2%}",f"{r['cost_equity']:.2%}",f"{r['after_tax_debt']:.2%}",f"{beta:.2f}"]):
+    c.metric(k,v)
+st.caption("Illustrative assumptions by default. All rates must share currency and nominal/real basis.")
+overview,bt,eq,dt,cs,sen=st.tabs(["Overview","Beta estimation","Cost of equity","Cost of debt","Capital structure","Sensitivity"])
+with overview:
+    st.plotly_chart(chart(go.Figure(go.Bar(x=["Equity","After-tax debt","WACC"],y=[100*r[k] for k in ["cost_equity","after_tax_debt","wacc"]],marker_color=["#244D73","#91A7BE","#528475"])),"Percent"),use_container_width=True)
+    try:
+        st.download_button("Download CF01 assumptions patch",json.dumps(dcf_patch(a),indent=2),"cf01-capital-patch.json")
+        st.caption("Merge these fields into an existing CF01 assumptions JSON; this is not a complete valuation input.")
+    except ValueError as exc:
+        st.info(str(exc))
+with bt:
+    st.subheader("Historical beta | OLS")
+    upload=st.file_uploader("Paired simple returns CSV (date, market, stock; decimal returns)",type="csv")
+    if upload:
+        try:
+            df=parse_returns(upload.getvalue())
+            b=estimate_beta(df)
+            st.dataframe(pd.DataFrame([b]),hide_index=True)
+            f=go.Figure(go.Scatter(x=df.market,y=df.stock,mode="markers",name="Returns"))
+            x=[df.market.min(),df.market.max()]
+            f.add_scatter(x=x,y=[b["alpha"]+b["beta"]*v for v in x],name="OLS fit")
+            f.update_xaxes(title="Market return",tickformat=".1%")
+            f.update_yaxes(tickformat=".1%")
+            st.plotly_chart(chart(f,"Stock return"),use_container_width=True)
+            st.caption("Classical OLS confidence interval; manually transfer beta to sidebar. No automatic market-data redistribution.")
+        except (ValueError,KeyError) as exc:
+            st.error(str(exc))
+    st.subheader("Bottom-up beta")
+    peers=st.data_editor(pd.DataFrame({"beta":[1.2,1.4],"de":[.3,.5],"tax":[.25,.25]}),num_rows="dynamic")
+    try:
+        u,l=industry_beta(peers.to_dict("records"),dw/(1-dw),tax)
+        st.write(f"Mean asset beta: {u:.3f} | Target levered beta: {l:.3f}")
+    except ValueError as exc:
+        st.error(str(exc))
+with eq:
+    st.subheader("CAPM and country risk")
+    st.write(f"Base CAPM: {rf+beta*erp:.2%} | Country adjustment: {crp*exposure:.2%}")
+    st.caption("Use a currency-consistent default-free rate and avoid double counting sovereign risk. ERP and country premium are analyst inputs.")
+    year=st.number_input("US Treasury observation year",1990,2100,2024)
+    if st.button("Fetch official US Treasury yields"):
+        try:
+            st.session_state["treasury"]=treasury_yields(year)
+        except Exception as exc:
+            st.error(f"Treasury retrieval failed: {exc}")
+    if "treasury" in st.session_state:
+        st.dataframe(st.session_state["treasury"].tail(20),hide_index=True)
+        st.caption("Source: US Treasury daily par yield curve, 10-year tenor; decimal yields. Select observation and transfer manually.")
+with dt:
+    st.subheader("Debt cost diagnostics")
+    interest=st.number_input("Annual interest expense",min_value=0.,value=50.)
+    opening=st.number_input("Opening debt",min_value=0.,value=1000.)
+    closing=st.number_input("Closing debt",min_value=0.,value=1000.)
+    try:
+        st.write(f"Historical interest / average debt: {interest_cost(interest,opening,closing):.2%}")
+    except ValueError as exc:
+        st.error(str(exc))
+    coverage=st.number_input("EBIT / interest coverage",value=5.)
+    label,spread=synthetic_spread(coverage)
+    st.write(f"{label} | Illustrative spread: {spread:.2%} | Indicative debt cost: {rf+spread:.2%}")
+    st.caption("Scenario grid, not agency ratings or observed market spreads. Historical interest cost is not marginal borrowing cost.")
+with cs:
+    debt=st.number_input("Market debt value",min_value=0.,value=200.)
+    equity=st.number_input("Market equity value",min_value=.01,value=800.)
+    st.write(f"Market debt weight: {market_debt_weight(debt,equity):.2%}")
+    st.write(f"Asset beta at target leverage: {unlever(beta,dw/(1-dw),tax):.3f}")
+    st.caption("Debt weight in sidebar is the target used in valuation.")
+with sen:
+    st.subheader("WACC sensitivity | leverage and ERP")
+    weights=[0,.1,.2,.3,.4,.5]
+    premiums=[.03,.04,.05,.06,.07]
+    asset=unlever(beta,dw/(1-dw),tax)
+    z=[[100*calculate(replace(a,debt_weight=w,beta=relever(asset,w/(1-w),tax),erp=p))["wacc"] for p in premiums] for w in weights]
+    f=go.Figure(go.Heatmap(z=z,x=[f"{p:.0%}" for p in premiums],y=[f"{w:.0%}" for w in weights],colorscale="Blues",texttemplate="%{z:.2f}%"))
+    f.update_xaxes(title="Equity risk premium")
+    f.update_yaxes(title="Debt weight")
+    st.plotly_chart(chart(f),use_container_width=True)
+    st.caption("Relevered beta at each weight; debt cost held constant, so not an optimal capital structure model.")
