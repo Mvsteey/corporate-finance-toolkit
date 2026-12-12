@@ -63,3 +63,7 @@ jupyter nbconvert --to notebook --execute notebooks/apple_dcf.ipynb --output /tm
 The model assumes constant operating and reinvestment ratios, target financing weights and full tax-shield usability. The Apple case uses carrying debt, weighted-average diluted shares and unrestricted cash as proxies; implied terminal incremental returns are high. Monte Carlo distributions are illustrative and conditional on accepted draws. Historical facts share a filing cutoff rather than separate annual vintages. Custom XBRL tags, full debt schedules, footnote adjustments and market-calibrated inputs are outside scope. Live SEC connectivity and browser visual review are not covered by offline CI.
 
 Research software, not investment advice. Repository publication and licensing are subject to owner approval.
+
+### Dashboard navigation
+
+Five tabs separate the overview, financial statements, valuation, risk analysis and data provenance. The valuation tab exports an Excel workbook and a self-contained printable HTML report. Apple values use USD billions/trillions where appropriate; uploaded inputs retain their original units. Simulation results persist across reruns while assumptions and draw count remain unchanged. Browser layout and print rendering require local visual acceptance.
