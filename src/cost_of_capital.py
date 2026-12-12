@@ -24,11 +24,11 @@ def industry_beta(peers, target_de, tax):
     asset = sum(unlever(p["beta"],p["de"],p["tax"]) for p in peers)/len(peers)
     return asset, relever(asset,target_de,tax)
 
-def estimate_beta(returns):
+def estimate_beta(returns, min_observations=12):
     """Paired simple returns, same frequency and currency; classical OLS inference."""
     x=returns[["market","stock"]].dropna()
-    if len(x)<12 or not x.map(math.isfinite).all().all() or x.market.nunique()<2 or x.stock.nunique()<2:
-        raise ValueError("Need at least 12 finite paired returns with variation")
+    if len(x)<max(3,min_observations) or not x.map(math.isfinite).all().all() or x.market.nunique()<2 or x.stock.nunique()<2:
+        raise ValueError("Insufficient finite paired returns with variation")
     r=linregress(x.market,x.stock)
     q=t.ppf(.975,len(x)-2)
     return dict(beta=r.slope,alpha=r.intercept,r_squared=r.rvalue**2,se=r.stderr,

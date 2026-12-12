@@ -6,6 +6,8 @@ import plotly.graph_objects as go
 from src.cost_of_capital import *
 from src.capital_data import treasury_yields,parse_returns
 from src.presentation import chart
+from src.cf02_research import apple_beta, apple_returns, brics_comparison, excel_report, html_report, debt_facts, APPLE_SOURCE, PREMIUM_SOURCE
+from src.sec import fetch_companyfacts
 
 st.set_page_config(page_title="CF02 | Cost of capital",layout="wide")
 st.title("Cost of capital | CF02")
@@ -32,6 +34,8 @@ for c,k,v in zip(st.columns(4),["WACC","Cost of equity","After-tax debt","Levere
 st.caption("Illustrative assumptions by default. All rates must share currency and nominal/real basis.")
 overview,bt,eq,dt,cs,sen=st.tabs(["Overview","Beta estimation","Cost of equity","Cost of debt","Capital structure","Sensitivity"])
 with overview:
+    st.download_button('Download research workbook',excel_report(a),'cf02-research.xlsx',mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    st.download_button('Download printable report',html_report(a),'cf02-research.html',mime='text/html')
     st.plotly_chart(chart(go.Figure(go.Bar(x=["Equity","After-tax debt","WACC"],y=[100*r[k] for k in ["cost_equity","after_tax_debt","wacc"]],marker_color=["#244D73","#91A7BE","#528475"])),"Percent"),use_container_width=True)
     try:
         st.download_button("Download CF01 assumptions patch",json.dumps(dcf_patch(a),indent=2),"cf01-capital-patch.json")
@@ -39,6 +43,10 @@ with overview:
     except ValueError as exc:
         st.info(str(exc))
 with bt:
+    st.subheader('Apple | disclosed annual total returns')
+    st.dataframe(pd.DataFrame([apple_beta()]),hide_index=True)
+    st.dataframe(apple_returns(),hide_index=True)
+    st.caption('Exploratory five-observation regression, rounded filing values; not a production beta. Source: '+APPLE_SOURCE)
     st.subheader("Historical beta | OLS")
     upload=st.file_uploader("Paired simple returns CSV (date, market, stock; decimal returns)",type="csv")
     if upload:
@@ -63,6 +71,11 @@ with bt:
     except ValueError as exc:
         st.error(str(exc))
 with eq:
+    st.subheader('BRICS | controlled USD scenarios')
+    comparison=brics_comparison(a)
+    st.dataframe(comparison.style.format({k:'{:.2%}' for k in comparison.columns if k!='country'}),hide_index=True)
+    st.plotly_chart(chart(go.Figure(go.Bar(x=comparison.country,y=100*comparison.wacc,marker_color='#244D73')),'WACC (%)'),use_container_width=True)
+    st.caption('January 2026 premium estimates; common user financing assumptions, mature ERP 4.23%. Russia unrated; estimate uncertain. '+PREMIUM_SOURCE)
     st.subheader("CAPM and country risk")
     st.write(f"Base CAPM: {rf+beta*erp:.2%} | Country adjustment: {crp*exposure:.2%}")
     st.caption("Use a currency-consistent default-free rate and avoid double counting sovereign risk. ERP and country premium are analyst inputs.")
@@ -76,6 +89,20 @@ with eq:
         st.dataframe(st.session_state["treasury"].tail(20),hide_index=True)
         st.caption("Source: US Treasury daily par yield curve, 10-year tenor; decimal yields. Select observation and transfer manually.")
 with dt:
+    st.subheader('SEC financing facts | annual USD millions')
+    cik=st.text_input('CIK',value='320193')
+    contact=st.text_input('SEC identifying name and contact email',type='password')
+    opening_end=st.text_input('Opening fiscal end',value='2023-09-30')
+    closing_end=st.text_input('Closing fiscal end',value='2024-09-28')
+    cutoff=st.text_input('Filing cutoff',value='2024-11-01')
+    if st.button('Retrieve SEC financing facts'):
+        try:
+            facts,cost=debt_facts(fetch_companyfacts(cik,contact),opening_end,closing_end,cutoff)
+            st.dataframe(facts,hide_index=True)
+            st.write('Historical debt cost unavailable: incomplete facts' if cost is None else f'Historical debt cost: {cost:.2%}')
+        except Exception as exc:
+            st.error(str(exc))
+    st.caption('Strict term debt and commercial paper mapping; missing facts are not zero. Other debt and lease categories require analyst review.')
     st.subheader("Debt cost diagnostics")
     interest=st.number_input("Annual interest expense",min_value=0.,value=50.)
     opening=st.number_input("Opening debt",min_value=0.,value=1000.)

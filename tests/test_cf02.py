@@ -28,7 +28,7 @@ class CF02Tests(unittest.TestCase):
             dcf_patch(CapitalInputs(.04,1,.05,.05,.2,.2,.02))
     def test_app(self):
         from streamlit.testing.v1 import AppTest
-        app=AppTest.from_file("app_cf02.py").run(timeout=30)
+        app=AppTest.from_file(str(__import__("pathlib").Path(__file__).resolve().parents[1] / "app_cf02.py")).run(timeout=30)
         self.assertFalse(app.exception)
         self.assertEqual(app.metric[0].value,"9.60%")
         self.assertEqual(len(app.tabs),6)

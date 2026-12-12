@@ -1,0 +1,81 @@
+"""Dated research cases and source-aware financing diagnostics."""
+from dataclasses import replace, asdict
+from html import escape
+from io import BytesIO
+import pandas as pd
+from src.cost_of_capital import calculate, estimate_beta, interest_cost
+from src.sec import annual_fact
+
+APPLE_SOURCE="https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm"
+PREMIUM_SOURCE="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/ctryprem.html"
+MATURE_ERP=.0423
+# Selected numerical estimates, January 2026; not a redistributed source workbook.
+COUNTRY_PREMIUMS={"Brazil":.0324,"Russia":.039,"India":.0285,"China":.0091,"South Africa":.039}
+
+def apple_returns():
+    """Rounded cumulative total return facts, Apple FY2024 10-K, Item 5."""
+    levels=pd.DataFrame({"date":pd.to_datetime(["2019-09-27","2020-09-26","2021-09-25","2022-09-24","2023-09-30","2024-09-28"]),
+                         "stock":[100,207,273,281,322,430],"market":[100,113,156,131,155,210]}).set_index("date")
+    return levels.pct_change().dropna().reset_index()
+
+def apple_beta():
+    return estimate_beta(apple_returns(),min_observations=5)
+
+def brics_comparison(a):
+    rows=[]
+    for country,crp in COUNTRY_PREMIUMS.items():
+        scenario=replace(a,erp=MATURE_ERP,country_premium=crp)
+        rows.append({"country":country,"mature_erp":MATURE_ERP,"country_premium":crp,
+                     "published_total_erp":MATURE_ERP+crp,**calculate(scenario)})
+    return pd.DataFrame(rows)
+
+def debt_facts(payload,opening_end,closing_end,as_of):
+    """Strict non-overlapping debt components; missing is not zero."""
+    if opening_end>=closing_end:
+        raise ValueError("Opening date must precede closing date")
+    from datetime import date
+    if not 330 <= (date.fromisoformat(closing_end)-date.fromisoformat(opening_end)).days <= 380:
+        raise ValueError("Use adjacent annual balance sheet dates")
+    rows=[]
+    for label,end in [("opening",opening_end),("closing",closing_end)]:
+        for component,tags in [("current term debt",("LongTermDebtCurrent",)),("noncurrent term debt",("LongTermDebtNoncurrent",)),("commercial paper",("CommercialPaper",))]:
+            try:
+                fact=annual_fact(payload,tags,end,as_of,duration=False)
+                rows.append({"period":label,"component":component,**fact})
+            except ValueError as exc:
+                rows.append({"period":label,"component":component,"value":None,"issue":str(exc)})
+    try:
+        rows.append({"period":"closing","component":"interest expense",**annual_fact(payload,("InterestExpense","InterestAndDebtExpense"),closing_end,as_of)})
+    except ValueError as exc:
+        rows.append({"period":"closing","component":"interest expense","value":None,"issue":str(exc)})
+    df=pd.DataFrame(rows)
+    cost=None
+    if df.value.notna().all():
+        cost=interest_cost(df.iloc[6].value,df.iloc[:3].value.sum(),df.iloc[3:6].value.sum())
+    return df,cost
+
+def report_tables(a):
+    return {"Summary":pd.DataFrame([calculate(a)]),"Assumptions":pd.DataFrame([asdict(a)]),
+            "BRICS scenarios":brics_comparison(a),"Apple annual returns":apple_returns(),
+            "Apple beta":pd.DataFrame([apple_beta()]),
+            "Sources":pd.DataFrame({"source":[APPLE_SOURCE,PREMIUM_SOURCE],"date":["2024-11-01","2026-01-05"],
+            "note":["Rounded annual total returns; five observations only","Selected estimates; Russia unrated; scenarios not country WACC estimates"]})}
+
+def excel_report(a):
+    out=BytesIO()
+    with pd.ExcelWriter(out,engine="openpyxl") as writer:
+        for name,df in report_tables(a).items():
+            df.to_excel(writer,sheet_name=name,index=False)
+            ws=writer.sheets[name]
+            ws.freeze_panes="A2"
+            from openpyxl.styles import Font, PatternFill
+            for cell in ws[1]:
+                cell.font=Font(color="FFFFFF",bold=True)
+                cell.fill=PatternFill("solid",fgColor="244D73")
+            for col in ws.columns:
+                ws.column_dimensions[col[0].column_letter].width=min(65,max(15,max(len(str(c.value or "")) for c in col)+2))
+    return out.getvalue()
+
+def html_report(a):
+    body="".join("<h2>"+escape(name)+"</h2>"+df.to_html(index=False,escape=True,float_format=lambda x:f"{x:.4f}") for name,df in report_tables(a).items())
+    return """<!doctype html><html lang="en"><meta charset="utf-8"><title>CF02 | Cost of capital</title><style>body{font:15px system-ui;color:#172B3E;max-width:1100px;margin:40px auto;padding:20px}h2{color:#244D73}table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:8px;border-bottom:1px solid #dce3ea}th{background:#eef2f6}@media print{h2{break-after:avoid}tr{break-inside:avoid}}</style><h1>CF02 | Cost of capital research</h1><p>Rates in decimals. User assumptions and dated research scenarios; not investment advice. Apple beta uses only five annual observations. BRICS scenarios hold financing assumptions constant.</p>"""+body+"</html>"
