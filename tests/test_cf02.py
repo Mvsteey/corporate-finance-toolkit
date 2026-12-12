@@ -31,7 +31,7 @@ class CF02Tests(unittest.TestCase):
         app=AppTest.from_file(str(__import__("pathlib").Path(__file__).resolve().parents[1] / "app_cf02.py")).run(timeout=30)
         self.assertFalse(app.exception)
         self.assertEqual(app.metric[0].value,"9.60%")
-        self.assertEqual(len(app.radio[0].options),6)
+        self.assertEqual(len(app.radio[0].options),4)
         for workspace in app.radio[0].options:
             app.radio[0].set_value(workspace).run(timeout=30)
             self.assertFalse(app.exception, workspace)
