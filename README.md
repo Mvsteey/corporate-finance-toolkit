@@ -35,6 +35,9 @@ consistent units. See [methodology and limitations](docs/cf01-methodology.md).
 
 ### Scope
 
-Automated filing ingestion, detailed debt schedules, Monte Carlo simulation and
-comparable valuation are future extensions. This is a research and modelling
+Full balance-sheet ingestion, detailed debt schedules and comparable valuation are future extensions. This is a research and modelling
 tool, not investment advice.
+
+## Historical case and uncertainty
+
+Select Apple FY2024 in the sidebar for a historical case based on its annual filing. See [source and assumptions](docs/apple-case.md). The SEC panel retrieves annual operating facts by CIK, fiscal end and filing cutoff; supply your own identifying contact email in the session. No API key is required. The simulation panel reports seeded conditional percentiles and rejected draws. GitHub Actions runs offline tests on pushes and pull requests.

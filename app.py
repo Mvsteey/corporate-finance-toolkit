@@ -5,16 +5,20 @@ from dataclasses import replace
 import pandas as pd
 import streamlit as st
 from src.dcf import Assumptions, value
+from src.sec import fetch_companyfacts, operating_inputs
+from src.simulation import simulate
 
 st.set_page_config(page_title="Corporate Valuation | DCF",layout="wide")
 st.title("Corporate valuation")
 st.caption("CF01 / Discounted cash flow / Annual FCFF model")
+case=st.sidebar.selectbox("Dataset",["Synthetic company","Apple FY2024"])
+filename="apple_fy2024.json" if case=="Apple FY2024" else "dcf_example.json"
 uploaded=st.sidebar.file_uploader("Company assumptions (JSON)",type="json")
 try:
-    raw=json.load(uploaded) if uploaded else json.loads((Path(__file__).parent/"data/dcf_example.json").read_text())
+    raw=json.load(uploaded) if uploaded else json.loads((Path(__file__).parent/("data/"+filename)).read_text())
     raw["growth"]=tuple(raw["growth"])
     a=Assumptions(**raw)
-    st.sidebar.caption("Uploaded inputs — user supplied" if uploaded else "Synthetic company · USD millions, shares in millions")
+    st.sidebar.caption("Uploaded inputs — user supplied" if uploaded else case+" · USD millions, shares in millions")
     a=replace(a,margin=st.sidebar.number_input("EBIT margin (%)",value=a.margin*100)/100,terminal_growth=st.sidebar.number_input("Terminal growth (%)",value=a.terminal_growth*100)/100,erp=st.sidebar.number_input("Equity risk premium (%)",value=a.erp*100)/100)
     r=value(a)
 except (ValueError,TypeError,KeyError,OverflowError) as e:
@@ -54,3 +58,30 @@ with pd.ExcelWriter(buf,engine="openpyxl") as writer:
     pd.DataFrame([vars(a)]).to_excel(writer,sheet_name="Assumptions",index=False)
     pd.DataFrame(scenarios).to_excel(writer,sheet_name="Scenarios",index=False)
 st.download_button("Export valuation workbook",buf.getvalue(),"valuation.xlsx")
+
+st.divider()
+st.subheader("Valuation uncertainty")
+draws=st.slider("Simulation draws",1000,10000,5000,1000)
+if st.button("Run simulation"):
+    mc=simulate(a,draws)
+    c=st.columns(3)
+    for col,k in zip(c,["p05","median","p95"]):
+        col.metric(k.upper(),f"{mc[k]:,.2f}")
+    st.caption(f"Accepted {mc['accepted']:,}; rejected {mc['rejected']:,}. Illustrative conditional distribution.")
+    import numpy as np
+    counts,edges=np.histogram(mc["prices"],bins=40)
+    st.bar_chart(pd.DataFrame({"value":(edges[:-1]+edges[1:])/2,"frequency":counts}).set_index("value"))
+with st.expander("SEC EDGAR | annual operating facts"):
+    with st.form("sec"):
+        cik=st.text_input("CIK","320193")
+        end=st.text_input("Fiscal period end","2024-09-28")
+        cutoff=st.text_input("Filing cutoff","2024-11-01")
+        agent=st.text_input("Identifying name and contact email")
+        submit=st.form_submit_button("Retrieve facts")
+    if submit:
+        try:
+            facts=operating_inputs(fetch_companyfacts(cik,agent),end,cutoff)
+            st.dataframe(pd.DataFrame(facts).T)
+            st.caption("Review and transfer to assumptions; no automatic balance sheet adjustments.")
+        except (ValueError,KeyError,OSError) as exc:
+            st.error(str(exc))
