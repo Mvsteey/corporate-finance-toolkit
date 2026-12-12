@@ -5,7 +5,9 @@ from dataclasses import replace
 import pandas as pd
 import streamlit as st
 from src.dcf import Assumptions, value
-from src.sec import fetch_companyfacts, operating_inputs
+from src.sec import fetch_companyfacts, historical_statements
+from src.analytics import sensitivity as sensitivity_grid, bridge, historical_metrics
+import plotly.graph_objects as go
 from src.simulation import simulate
 
 st.set_page_config(page_title="Corporate Valuation | DCF",layout="wide")
@@ -19,7 +21,7 @@ try:
     raw["growth"]=tuple(raw["growth"])
     a=Assumptions(**raw)
     st.sidebar.caption("Uploaded inputs — user supplied" if uploaded else case+" · USD millions, shares in millions")
-    a=replace(a,margin=st.sidebar.number_input("EBIT margin (%)",value=a.margin*100)/100,terminal_growth=st.sidebar.number_input("Terminal growth (%)",value=a.terminal_growth*100)/100,erp=st.sidebar.number_input("Equity risk premium (%)",value=a.erp*100)/100)
+    a=replace(a,margin=st.sidebar.number_input("EBIT margin (%)",value=a.margin*100,key=case+"_margin")/100,terminal_growth=st.sidebar.number_input("Terminal growth (%)",value=a.terminal_growth*100,key=case+"_growth")/100,erp=st.sidebar.number_input("Equity risk premium (%)",value=a.erp*100,key=case+"_erp")/100)
     r=value(a)
 except (ValueError,TypeError,KeyError,OverflowError) as e:
     st.error(str(e))
@@ -32,18 +34,19 @@ df=pd.DataFrame(r["forecast"])
 st.subheader("Operating forecast")
 st.line_chart(df.iloc[:-1].set_index("year")[["revenue","fcff"]])
 st.dataframe(df.round(2),hide_index=True)
-st.subheader("Sensitivity | ERP and terminal growth")
-matrix={}
-for dg in [-.01,-.005,0,.005,.01]:
-    g=a.terminal_growth+dg
-    column={}
-    for de in [-.02,-.01,0,.01,.02]:
-        e=a.erp+de
-        try: column[f"{e:.2%}"]=value(replace(a,erp=e,terminal_growth=g))["price"]
-        except ValueError: column[f"{e:.2%}"]=None
-    matrix[f"{g:.2%}"]=column
-sensitivity=pd.DataFrame(matrix)
-st.dataframe(sensitivity.style.format("{:.2f}",na_rep="N/A"))
+st.subheader("Sensitivity | WACC and terminal growth")
+rates=[r["wacc"]+d for d in [-.02,-.01,0,.01,.02]]
+growth_rates=[a.terminal_growth+d for d in [-.01,-.005,0,.005,.01]]
+sensitivity=pd.DataFrame(sensitivity_grid(a,rates,growth_rates),index=[f"{x:.2%}" for x in rates],columns=[f"{x:.2%}" for x in growth_rates])
+st.plotly_chart(go.Figure(go.Heatmap(z=sensitivity.values,x=list(sensitivity.columns),y=list(sensitivity.index),colorscale="Blues",text=sensitivity.round(2).values,texttemplate="%{text}",colorbar=dict(title="Value/share"))).update_layout(xaxis_title="Terminal growth",yaxis_title="WACC"),use_container_width=True)
+st.subheader("Enterprise-to-equity bridge")
+st.plotly_chart(go.Figure(go.Waterfall(x=["Forecast PV","Terminal PV","Debt","Excess cash","Equity value"],measure=["relative","relative","relative","relative","total"],y=bridge(a)[:-1]+[0],increasing=dict(marker=dict(color="#244D73")),decreasing=dict(marker=dict(color="#A65B52")),totals=dict(marker=dict(color="#172B3E")))),use_container_width=True)
+if case=="Apple FY2024" and not uploaded:
+    st.subheader("Historical operating performance")
+    history=pd.read_csv(Path(__file__).parent/"data/apple_history.csv").to_dict("records")
+    hist=pd.DataFrame(historical_metrics(history))
+    st.line_chart(hist.set_index("end")[["revenue","ebit","operating_cash_flow"]])
+    st.dataframe(hist.round(4),hide_index=True)
 st.subheader("Scenarios")
 scenarios=[]
 for name,shift in [("Downside",-.02),("Base",0),("Upside",.02)]:
@@ -71,7 +74,10 @@ if st.button("Run simulation"):
     import numpy as np
     counts,edges=np.histogram(mc["prices"],bins=40)
     st.bar_chart(pd.DataFrame({"value":(edges[:-1]+edges[1:])/2,"frequency":counts}).set_index("value"))
-with st.expander("SEC EDGAR | annual operating facts"):
+    driver_frame=pd.DataFrame(mc["drivers"]).assign(value=mc["prices"])
+    st.caption("Spearman rank correlations with value; conditional on accepted draws, not causal effects.")
+    st.bar_chart(driver_frame.corr(method="spearman")["value"].drop("value"))
+with st.expander("SEC EDGAR | annual financial statements"):
     with st.form("sec"):
         cik=st.text_input("CIK","320193")
         end=st.text_input("Fiscal period end","2024-09-28")
@@ -80,8 +86,13 @@ with st.expander("SEC EDGAR | annual operating facts"):
         submit=st.form_submit_button("Retrieve facts")
     if submit:
         try:
-            facts=operating_inputs(fetch_companyfacts(cik,agent),end,cutoff)
-            st.dataframe(pd.DataFrame(facts).T)
+            history=historical_statements(fetch_companyfacts(cik,agent),cutoff)
+            history={k:v for k,v in history.items() if k<=end}
+            if not history:
+                raise ValueError("No annual statements for selected period")
+            st.dataframe(pd.DataFrame([dict(end=k,**{n:f["value"] for n,f in v.items()}) for k,v in history.items()]))
+            st.dataframe(pd.DataFrame(history[max(history)]).T)
+            st.download_button("Download source facts",json.dumps(history,indent=2),"sec_facts.json")
             st.caption("Review and transfer to assumptions; no automatic balance sheet adjustments.")
         except (ValueError,KeyError,OSError) as exc:
             st.error(str(exc))

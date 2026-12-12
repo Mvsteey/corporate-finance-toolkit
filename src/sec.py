@@ -42,3 +42,59 @@ def annual_fact(payload, tags, end, as_of, unit="USD", duration=True):
 def operating_inputs(payload,end,as_of):
     mapping={"revenue":("RevenueFromContractWithCustomerExcludingAssessedTax","Revenues","SalesRevenueNet"),"ebit":("OperatingIncomeLoss",),"da":("DepreciationDepletionAndAmortization","DepreciationDepletionAndAmortizationPropertyPlantAndEquipment"),"capex":("PaymentsToAcquirePropertyPlantAndEquipment",)}
     return {k:annual_fact(payload,tags,end,as_of) for k,tags in mapping.items()}
+
+
+# Standard consolidated US GAAP concepts; absent facts remain missing.
+STATEMENT_TAGS = {
+    "revenue": ("RevenueFromContractWithCustomerExcludingAssessedTax","Revenues","SalesRevenueNet"),
+    "cost_of_revenue": ("CostOfRevenue","CostOfGoodsAndServicesSold"),
+    "gross_profit": ("GrossProfit",),
+    "ebit": ("OperatingIncomeLoss",),
+    "net_income": ("NetIncomeLoss",),
+    "tax_expense": ("IncomeTaxExpenseBenefit",),
+    "pretax_income": ("IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",),
+    "operating_cash_flow": ("NetCashProvidedByUsedInOperatingActivities",),
+    "investing_cash_flow": ("NetCashProvidedByUsedInInvestingActivities",),
+    "financing_cash_flow": ("NetCashProvidedByUsedInFinancingActivities",),
+    "da": ("DepreciationDepletionAndAmortization","DepreciationDepletionAndAmortizationPropertyPlantAndEquipment"),
+    "capex": ("PaymentsToAcquirePropertyPlantAndEquipment",),
+    "dividends": ("PaymentsOfDividends","PaymentsOfDividendsCommonStock"),
+    "buybacks": ("PaymentsForRepurchaseOfCommonStock",),
+    "diluted_shares": ("WeightedAverageNumberOfDilutedSharesOutstanding",),
+}
+BALANCE_TAGS = {
+    "assets": ("Assets",), "liabilities": ("Liabilities",),
+    "equity": ("StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest","StockholdersEquity"),
+    "current_assets": ("AssetsCurrent",), "current_liabilities": ("LiabilitiesCurrent",),
+    "cash": ("CashAndCashEquivalentsAtCarryingValue",),
+    "short_investments": ("ShortTermInvestments","MarketableSecuritiesCurrent"),
+    "long_investments": ("LongTermInvestments","MarketableSecuritiesNoncurrent"),
+    "receivables": ("AccountsReceivableNetCurrent",), "inventory": ("InventoryNet",),
+    "payables": ("AccountsPayableCurrent",), "ppe": ("PropertyPlantAndEquipmentNet",),
+    "commercial_paper": ("CommercialPaper",), "current_debt": ("LongTermDebtCurrent",),
+    "noncurrent_debt": ("LongTermDebtNoncurrent",),
+}
+
+def statements(payload, end, as_of):
+    result={}
+    for duration,mapping in [(True,STATEMENT_TAGS),(False,BALANCE_TAGS)]:
+        for key,tags in mapping.items():
+            try:
+                result[key]=annual_fact(payload,tags,end,as_of,unit="shares" if key=="diluted_shares" else "USD",duration=duration)
+            except ValueError as exc:
+                result[key]={"value":None,"issue":str(exc)}
+    return result
+
+def historical_statements(payload, as_of, years=5):
+    ends=set()
+    for tag in STATEMENT_TAGS["revenue"]:
+        for r in payload["facts"]["us-gaap"].get(tag,{}).get("units",{}).get("USD",[]):
+            if r.get("form") in ("10-K","10-K/A") and r.get("start") and r.get("filed","9999")<=as_of and 330 <= (date.fromisoformat(r["end"])-date.fromisoformat(r["start"])).days <= 380:
+                ends.add(r["end"])
+    selected=[]
+    for end in sorted(ends,reverse=True):
+        if not selected or (date.fromisoformat(selected[-1])-date.fromisoformat(end)).days>300:
+            selected.append(end)
+        if len(selected)>=years:
+            break
+    return {end:statements(payload,end,as_of) for end in reversed(selected)}

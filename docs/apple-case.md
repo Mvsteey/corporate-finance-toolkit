@@ -10,3 +10,5 @@ Forecast assumptions (not observed market inputs): growth 6%, 5.5%, 5%, 4%, 3.5%
 The JSON is a manually transcribed and analyst-adjusted snapshot, not an API response. The live SEC panel retrieves operating facts for review; balance sheet adjustments and forward assumptions remain analyst decisions.
 
 Monte Carlo uses independent normal shocks to margin, ERP and terminal growth, plus a common growth shock across forecast years. Invalid draws are rejected and counted; percentiles are conditional on admissibility. Distributions are illustrative, not statistically calibrated, and do not imply confidence intervals.
+
+Historical comparison: data/apple_history.csv contains selected FY2022–2024 consolidated figures transcribed from the FY2024 filing and [FY2023 filing](https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm) for FY2022 balance sheet. Amounts in USD millions. Historical margins and balance sheet residuals are computed in src/analytics.py. No market-price comparison is made.

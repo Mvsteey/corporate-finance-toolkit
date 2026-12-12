@@ -35,9 +35,13 @@ consistent units. See [methodology and limitations](docs/cf01-methodology.md).
 
 ### Scope
 
-Full balance-sheet ingestion, detailed debt schedules and comparable valuation are future extensions. This is a research and modelling
+Detailed debt schedules, custom XBRL tags and comparable valuation are future extensions. This is a research and modelling
 tool, not investment advice.
 
 ## Historical case and uncertainty
 
 Select Apple FY2024 in the sidebar for a historical case based on its annual filing. See [source and assumptions](docs/apple-case.md). The SEC panel retrieves annual operating facts by CIK, fiscal end and filing cutoff; supply your own identifying contact email in the session. No API key is required. The simulation panel reports seeded conditional percentiles and rejected draws. GitHub Actions runs offline tests on pushes and pull requests.
+
+## Research workflow
+
+The SEC importer covers standard consolidated US GAAP income statement, balance sheet and cash flow concepts. Missing or ambiguous facts are flagged, not imputed. Company-specific extensions and footnote adjustments require manual review. Historical facts use the selected filing cutoff, not separate vintage cutoffs for each year. The Apple case includes a three-year manually transcribed history from the FY2024 filing and FY2023 filing (balance sheet FY2022). See [research notebook](notebooks/apple_dcf.ipynb). Run with Jupyter or execute using `jupyter nbconvert --to notebook --execute notebooks/apple_dcf.ipynb --output /tmp/apple_dcf.executed.ipynb`. CI includes Streamlit interaction tests and notebook execution. Live SEC access requires a contact email and network access; tests use offline fixtures.
