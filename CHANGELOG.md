@@ -1,6 +1,6 @@
 # Release notes
 
-## v1.0.0 — Initial release (prepared)
+## v1.0.0 — Initial release
 
 - Modular FCFF valuation engine, standalone FCFE calculation, CAPM and WACC.
 - Historical Apple FY2024 case and FY2022–2024 operating history, with filing references and explicit assumptions.
@@ -13,6 +13,6 @@
 
 ### Validation and limitations
 
-The application code at commit 89af411 passed both CI environments. Local operation was confirmed by the maintainer. Live SEC access is not part of offline CI. The Apple case is illustrative, not a market-calibrated price target; terminal reinvestment and cash classification require analyst judgement. See README and docs/apple-case.md.
+The application code at commit 89af411 passed both CI environments. Local operation was confirmed by the maintainer; dashboard screenshots were visually reviewed. Live SEC access is not part of offline CI. The Apple case is illustrative, not a market-calibrated price target; terminal reinvestment and cash classification require analyst judgement. See README and docs/apple-case.md.
 
-The version tag and GitHub release are pending final screenshot review and owner approval.
+Owner approved publication following visual review of the local application.

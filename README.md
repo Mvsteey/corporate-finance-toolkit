@@ -32,6 +32,25 @@ Fiscal year-end anchor: 28 September 2024; filing information cutoff: 1 November
 
 [Research notebook](notebooks/apple_dcf.ipynb) · [Source data and assumptions](docs/apple-case.md) · [Methodology](docs/cf01-methodology.md)
 
+### Application screenshots
+
+Actual local application captures using the Apple FY2024 case.
+
+![Valuation dashboard](docs/screenshots/valuation-dashboard.webp)
+
+![Sensitivity and valuation bridge](docs/screenshots/sensitivity-waterfall.webp)
+
+![Monte Carlo risk analysis](docs/screenshots/risk-analysis.webp)
+
+<details>
+<summary>Operating forecast and historical financials</summary>
+
+![Operating forecast](docs/screenshots/operating-forecast.webp)
+
+![Historical financials](docs/screenshots/historical-financials.webp)
+
+</details>
+
 ### Run locally
 
 Python 3.10 or 3.12 recommended.
