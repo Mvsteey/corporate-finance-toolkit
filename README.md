@@ -1,8 +1,22 @@
 # Corporate Finance Toolkit
 
-## CF01 — Discounted cash flow valuation
+## CF01 — Automated Corporate DCF Valuation Engine
+
+[![Validation](https://github.com/Mvsteey/corporate-finance-toolkit/actions/workflows/tests.yml/badge.svg)](https://github.com/Mvsteey/corporate-finance-toolkit/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**Release:** 1.0.0 · [Release notes](CHANGELOG.md)
 
 A Python research application for estimating enterprise and equity value from operating forecasts. The calculation engine is independent of the interface, and the historical Apple case can be reproduced without network access.
+
+### Research workflow
+
+| Workspace | Analysis |
+| --- | --- |
+| Overview | Valuation summary, cash flow forecast and scenarios |
+| Financials | Historical operating performance and forecast statements |
+| Valuation | Assumptions, WACC/growth sensitivity, equity bridge and exports |
+| Risk analysis | Seeded Monte Carlo distribution and rank correlations |
+| Data sources | SEC annual facts and filing provenance |
 
 ### Historical case: Apple Inc., FY2024
 
@@ -62,8 +76,14 @@ jupyter nbconvert --to notebook --execute notebooks/apple_dcf.ipynb --output /tm
 
 The model assumes constant operating and reinvestment ratios, target financing weights and full tax-shield usability. The Apple case uses carrying debt, weighted-average diluted shares and unrestricted cash as proxies; implied terminal incremental returns are high. Monte Carlo distributions are illustrative and conditional on accepted draws. Historical facts share a filing cutoff rather than separate annual vintages. Custom XBRL tags, full debt schedules, footnote adjustments and market-calibrated inputs are outside scope. Live SEC connectivity and browser visual review are not covered by offline CI.
 
-Research software, not investment advice. Repository publication and licensing are subject to owner approval.
+Research software, not investment advice.
 
-### Dashboard navigation
+### Exports
 
-Five tabs separate the overview, financial statements, valuation, risk analysis and data provenance. The valuation tab exports an Excel workbook and a self-contained printable HTML report. Apple values use USD billions/trillions where appropriate; uploaded inputs retain their original units. Simulation results persist across reruns while assumptions and draw count remain unchanged. Browser layout and print rendering require local visual acceptance.
+The valuation tab exports an Excel workbook and a self-contained printable HTML report. Apple values use USD billions/trillions where appropriate; uploaded inputs retain their original units. Simulation results persist across reruns while assumptions and draw count remain unchanged.
+
+### Licence
+
+Original project software is released under the [MIT License](LICENSE). Third-party dependencies retain their respective licences. Source financial facts are attributed to the original SEC filings; the licence does not grant rights to third-party materials or trademarks.
+
+Maintainer: Mustapha Bunu Mustapha.
