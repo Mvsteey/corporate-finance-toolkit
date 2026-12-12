@@ -85,12 +85,18 @@ def statements(payload, end, as_of):
                 result[key]={"value":None,"issue":str(exc)}
     return result
 
-def historical_statements(payload, as_of, years=5):
+def historical_statements(payload, as_of, years=5, end=None):
+    date.fromisoformat(as_of)
+    if end is not None:
+        date.fromisoformat(end)
+    if years < 1:
+        raise ValueError('years must be positive')
     ends=set()
     for tag in STATEMENT_TAGS["revenue"]:
         for r in payload["facts"]["us-gaap"].get(tag,{}).get("units",{}).get("USD",[]):
             if r.get("form") in ("10-K","10-K/A") and r.get("start") and r.get("filed","9999")<=as_of and 330 <= (date.fromisoformat(r["end"])-date.fromisoformat(r["start"])).days <= 380:
-                ends.add(r["end"])
+                if end is None or r["end"] <= end:
+                    ends.add(r["end"])
     selected=[]
     for end in sorted(ends,reverse=True):
         if not selected or (date.fromisoformat(selected[-1])-date.fromisoformat(end)).days>300:

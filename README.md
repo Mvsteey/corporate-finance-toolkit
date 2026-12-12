@@ -1,17 +1,26 @@
 # Corporate Finance Toolkit
 
-A collection of reproducible corporate finance models.
+## CF01 — Discounted cash flow valuation
 
-## CF01 | Discounted cash flow valuation
+A Python research application for estimating enterprise and equity value from operating forecasts. The calculation engine is independent of the interface, and the historical Apple case can be reproduced without network access.
 
-The initial release provides an annual FCFF valuation engine, CAPM and WACC,
-explicit terminal-year forecast, enterprise-to-equity bridge, a separate FCFE
-valuation function, sensitivity and scenario analysis, and Excel export through
-a Streamlit interface.
+### Historical case: Apple Inc., FY2024
+
+| Measure | Base case |
+| --- | ---: |
+| Enterprise value | USD 1,487.13bn |
+| Equity value | USD 1,521.35bn |
+| Value per share | USD 98.74 |
+| WACC | 9.7422% |
+| Terminal growth | 2.50% |
+
+Fiscal year-end anchor: 28 September 2024; filing information cutoff: 1 November 2024. The estimates use illustrative forward assumptions, not calibrated market inputs. They are not a current price target.
+
+[Research notebook](notebooks/apple_dcf.ipynb) · [Source data and assumptions](docs/apple-case.md) · [Methodology](docs/cf01-methodology.md)
 
 ### Run locally
 
-Requires Python 3.10 or later.
+Python 3.10 or 3.12 recommended.
 
 ```bash
 python3 -m venv .venv
@@ -21,27 +30,36 @@ python -m unittest discover -s tests -v
 streamlit run app.py
 ```
 
-The example is a synthetic company, not a market valuation. Upload a JSON file
-using the schema in [data/dcf_example.json](data/dcf_example.json) to analyse
-another company. Rates are decimals; revenue, debt, cash and shares must use
-consistent units. See [methodology and limitations](docs/cf01-methodology.md).
+Select the synthetic example or Apple FY2024, or upload a JSON assumptions file following [the example schema](data/dcf_example.json). Rates are decimals in JSON; monetary inputs and share counts must use consistent scales. The dashboard provides operating forecasts, a WACC/growth heatmap, valuation bridge, scenarios, seeded Monte Carlo analysis and Excel export (calculated values, not spreadsheet formulas).
 
-### Layout
+### Data and methodology
 
-- `src/dcf.py`: dependency-free valuation calculations
-- `app.py`: interactive analyst interface and Excel export
-- `tests/test_dcf.py`: financial calculation regression tests
-- `data/dcf_example.json`: synthetic assumptions
+Annual FCFF is discounted at CAPM-based WACC; terminal cash flow is explicitly forecast. A separate FCFE function accepts externally prepared equity cash flows. SEC Company Facts retrieval covers standard consolidated US GAAP concepts across the three statements, retaining filing dates and accession identifiers. Missing or ambiguous facts are flagged. The live importer is a review tool, not an automatic conversion into valuation assumptions. It requires a name and contact email for SEC fair access, not an API key.
 
-### Scope
+Bundled Apple figures are manually transcribed from the [2024 Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm) and [2023 Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm). No third-party market-price dataset is redistributed.
 
-Detailed debt schedules, custom XBRL tags and comparable valuation are future extensions. This is a research and modelling
-tool, not investment advice.
+### Repository layout
 
-## Historical case and uncertainty
+| Path | Purpose |
+| --- | --- |
+| src/dcf.py | Forecast and valuation engine |
+| src/sec.py | Annual XBRL fact extraction |
+| src/analytics.py | Sensitivity and historical diagnostics |
+| src/simulation.py | Monte Carlo valuation |
+| app.py | Streamlit research interface |
+| notebooks/apple_dcf.ipynb | Reproducible case study |
+| tests/ | Financial, data and application regression tests |
 
-Select Apple FY2024 in the sidebar for a historical case based on its annual filing. See [source and assumptions](docs/apple-case.md). The SEC panel retrieves annual operating facts by CIK, fiscal end and filing cutoff; supply your own identifying contact email in the session. No API key is required. The simulation panel reports seeded conditional percentiles and rejected draws. GitHub Actions runs offline tests on pushes and pull requests.
+### Validation
 
-## Research workflow
+GitHub Actions runs the offline test suite, application interaction tests, compilation and notebook execution on Python 3.10 and 3.12. [Workflow history](../../actions). Execute the notebook locally with:
 
-The SEC importer covers standard consolidated US GAAP income statement, balance sheet and cash flow concepts. Missing or ambiguous facts are flagged, not imputed. Company-specific extensions and footnote adjustments require manual review. Historical facts use the selected filing cutoff, not separate vintage cutoffs for each year. The Apple case includes a three-year manually transcribed history from the FY2024 filing and FY2023 filing (balance sheet FY2022). See [research notebook](notebooks/apple_dcf.ipynb). Run with Jupyter or execute using `jupyter nbconvert --to notebook --execute notebooks/apple_dcf.ipynb --output /tmp/apple_dcf.executed.ipynb`. CI includes Streamlit interaction tests and notebook execution. Live SEC access requires a contact email and network access; tests use offline fixtures.
+```bash
+jupyter nbconvert --to notebook --execute notebooks/apple_dcf.ipynb --output /tmp/apple_dcf.executed.ipynb
+```
+
+### Limitations
+
+The model assumes constant operating and reinvestment ratios, target financing weights and full tax-shield usability. The Apple case uses carrying debt, weighted-average diluted shares and unrestricted cash as proxies; implied terminal incremental returns are high. Monte Carlo distributions are illustrative and conditional on accepted draws. Historical facts share a filing cutoff rather than separate annual vintages. Custom XBRL tags, full debt schedules, footnote adjustments and market-calibrated inputs are outside scope. Live SEC connectivity and browser visual review are not covered by offline CI.
+
+Research software, not investment advice. Repository publication and licensing are subject to owner approval.

@@ -1,4 +1,5 @@
 import io
+import hashlib
 import json
 from pathlib import Path
 from dataclasses import replace
@@ -17,11 +18,12 @@ case=st.sidebar.selectbox("Dataset",["Synthetic company","Apple FY2024"])
 filename="apple_fy2024.json" if case=="Apple FY2024" else "dcf_example.json"
 uploaded=st.sidebar.file_uploader("Company assumptions (JSON)",type="json")
 try:
-    raw=json.load(uploaded) if uploaded else json.loads((Path(__file__).parent/("data/"+filename)).read_text())
+    input_key=hashlib.sha256(uploaded.getvalue()).hexdigest() if uploaded else case
+    raw=json.loads(uploaded.getvalue()) if uploaded else json.loads((Path(__file__).parent/("data/"+filename)).read_text())
     raw["growth"]=tuple(raw["growth"])
     a=Assumptions(**raw)
     st.sidebar.caption("Uploaded inputs — user supplied" if uploaded else case+" · USD millions, shares in millions")
-    a=replace(a,margin=st.sidebar.number_input("EBIT margin (%)",value=a.margin*100,key=case+"_margin")/100,terminal_growth=st.sidebar.number_input("Terminal growth (%)",value=a.terminal_growth*100,key=case+"_growth")/100,erp=st.sidebar.number_input("Equity risk premium (%)",value=a.erp*100,key=case+"_erp")/100)
+    a=replace(a,margin=st.sidebar.number_input("EBIT margin (%)",value=a.margin*100,key=input_key+"_margin")/100,terminal_growth=st.sidebar.number_input("Terminal growth (%)",value=a.terminal_growth*100,key=input_key+"_growth")/100,erp=st.sidebar.number_input("Equity risk premium (%)",value=a.erp*100,key=input_key+"_erp")/100)
     r=value(a)
 except (ValueError,TypeError,KeyError,OverflowError) as e:
     st.error(str(e))
@@ -30,6 +32,12 @@ cols=st.columns(4)
 for c,label,v in zip(cols,["Enterprise value","Equity value","Value / share","WACC"],[f"{r['enterprise_value']:,.2f}",f"{r['equity_value']:,.2f}",f"{r['price']:,.2f}",f"{r['wacc']:.2%}"]):
     c.metric(label,v)
 st.caption("Values in input currency units; share count must use matching scale.")
+st.caption(f"Terminal value / enterprise value: {r['terminal_share']:.1%}" if r["terminal_share"] is not None else "Terminal value share undefined")
+terminal=r["forecast"][-1]
+reinvestment=terminal["capex"]-terminal["da"]+terminal["delta_nwc"]
+if reinvestment>0 and terminal["nopat"]>0:
+    implied_roic=a.terminal_growth*terminal["nopat"]/reinvestment
+    st.caption(f"Implied terminal return on incremental capital: {implied_roic:.1%}. Review economic plausibility.")
 df=pd.DataFrame(r["forecast"])
 st.subheader("Operating forecast")
 st.line_chart(df.iloc[:-1].set_index("year")[["revenue","fcff"]])
@@ -86,8 +94,7 @@ with st.expander("SEC EDGAR | annual financial statements"):
         submit=st.form_submit_button("Retrieve facts")
     if submit:
         try:
-            history=historical_statements(fetch_companyfacts(cik,agent),cutoff)
-            history={k:v for k,v in history.items() if k<=end}
+            history=historical_statements(fetch_companyfacts(cik,agent),cutoff,end=end)
             if not history:
                 raise ValueError("No annual statements for selected period")
             st.dataframe(pd.DataFrame([dict(end=k,**{n:f["value"] for n,f in v.items()}) for k,v in history.items()]))
