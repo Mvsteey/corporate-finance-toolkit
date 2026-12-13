@@ -201,3 +201,8 @@ def series_coverage(kind:str,p:CoverageRequest):
 def research_library(kind:str):
     from src.research_library import library
     return guard(lambda:library(kind))
+
+@app.get("/api/research-inventory")
+def research_inventory():
+    from src.research_inventory import inventory
+    return inventory()
