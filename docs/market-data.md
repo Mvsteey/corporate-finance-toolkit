@@ -13,5 +13,10 @@ Ten industry benchmark pairs are provisional; independent transcription audit pe
 ## Coverage diagnostics
 POST /api/market-series/{kind}/coverage accepts csv, start_year, end_year and markets. Reports missing years, multiple observations per year, source and method sets. Structural validation does not establish source accuracy. No missing observations are imputed.
 
-## Source audit, 2026-12-13
-All 13 existing 2013–2025 ERP values were compared against the last column (Implied ERP FCFE) of https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histimpl.html, January 2026 vintage; all matched. This audit does not cover country or industry values. The archive index lists annual country workbooks 2001–2025 and regional industry workbooks 2012–2025; the individual files have not yet been ingested.
+## Archive extraction
+Independent ERP source audit remains outstanding. Archive index inspected; individual workbook downloads blocked in current environment.
+
+Use python -m src.archive_normalizer --help. Explicitly map the worksheet, zero-based header row, exact columns, date and numeric unit. Excel numeric percentage cells are stored as decimals; choose decimal for these. Install xlrd for legacy .xls files. Each CSV has a JSON manifest with SHA256 and missing observations. No source values have been acquired in this phase.
+January 2025 archive links:
+- https://pages.stern.nyu.edu/~adamodar/pc/archives/ctryprem24.xlsx
+- https://pages.stern.nyu.edu/~adamodar/pc/archives/betaGlobal24.xls
