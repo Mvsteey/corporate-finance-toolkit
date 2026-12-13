@@ -196,3 +196,8 @@ class CoverageRequest(CSV):
 def series_coverage(kind:str,p:CoverageRequest):
     from src.market_series import coverage_report
     return guard(lambda:coverage_report(p.csv,kind,p.start_year,p.end_year,p.markets))
+
+@app.get("/api/research-library/{kind}")
+def research_library(kind:str):
+    from src.research_library import library
+    return guard(lambda:library(kind))
