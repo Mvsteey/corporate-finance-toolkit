@@ -36,6 +36,31 @@ def model(p:Assumptions):
     return guard(run)
 @app.get("/api/apple")
 def apple(): return {"statistics":apple_beta(),"returns":records(apple_returns()),"note":"Five annual observations; exploratory only."}
+class ScenarioRequest(BaseModel):
+    base: Assumptions
+    scenarios: dict[str, dict[str, float]]
+
+@app.post("/api/scenarios")
+def scenario_analysis(p: ScenarioRequest):
+    def run():
+        allowed = {"risk_free", "beta", "erp", "debt_cost", "tax", "debt_weight", "country_premium", "country_exposure"}
+        if not p.scenarios or len(p.scenarios) > 6:
+            raise ValueError("Provide between one and six named scenarios")
+        output = []
+        for name, changes in p.scenarios.items():
+            if not name.strip() or len(name) > 40 or not changes or set(changes) - allowed:
+                raise ValueError("Each scenario needs a name and valid assumption overrides")
+            inputs = replace(p.base.engine(), **changes)
+            result = calculate(inputs)
+            output.append({"name": name, "inputs": {k: getattr(inputs, k) for k in allowed}, **result,
+                           "equity_contribution": (1-inputs.debt_weight)*result["cost_equity"],
+                           "debt_contribution": inputs.debt_weight*result["after_tax_debt"]})
+        base = calculate(p.base.engine())["wacc"]
+        for item in output:
+            item["delta_wacc"] = item["wacc"] - base
+        return {"base_wacc": base, "scenarios": output}
+    return guard(run)
+
 class CSV(BaseModel):
     csv:str
 @app.post("/api/beta")
