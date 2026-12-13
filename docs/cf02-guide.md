@@ -12,7 +12,7 @@ Dashboard is an overview. Calculator edits assumptions and imports market resear
 Cost of equity = risk-free rate + levered beta × mature-market ERP + country exposure × CRP. WACC uses market-value capital weights and marginal tax shield. Historical accounting borrowing cost is not a marginal debt quote. Keep currency, observation dates and risk premium methodology consistent.
 
 ## Release gates
-- Historical ERP series verified against January 2026 NYU Stern table (13 observations).
+- Independently verify historical ERP transcription.
 - Country catalog audit pending.
 - Import and audit dated historical CRP and industry beta datasets.
 - Run automated tests and browser acceptance checks.

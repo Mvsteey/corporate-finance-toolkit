@@ -186,3 +186,13 @@ def export(kind:str,p:Assumptions):
         else: raise HTTPException(404,"Unknown export")
         return Response(data,media_type=mime,headers={"Content-Disposition":f'attachment; filename="capital-research.{kind}"'})
     return guard(run)
+
+class CoverageRequest(CSV):
+    start_year:int
+    end_year:int
+    markets:list[str]
+
+@app.post("/api/market-series/{kind}/coverage")
+def series_coverage(kind:str,p:CoverageRequest):
+    from src.market_series import coverage_report
+    return guard(lambda:coverage_report(p.csv,kind,p.start_year,p.end_year,p.markets))

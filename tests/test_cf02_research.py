@@ -98,3 +98,11 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual(rows[0]["firm_count"],52)
         self.assertAlmostEqual(rows[0]["value"],.93)
         self.assertAlmostEqual(industry_benchmarks("beta")[-1]["value"],1.41)
+
+    def test_annual_coverage(self):
+        from src.market_series import coverage_report
+        raw="date,market,value,source,method\n2023-01-01,Brazil,0.04,Example,Rating\n2025-01-01,Brazil,0.03,Example,Rating"
+        report=coverage_report(raw,"crp",2023,2025,["Brazil","India"])
+        self.assertEqual(report["markets"][0]["missing_years"],[2024])
+        self.assertAlmostEqual(report["markets"][0]["coverage"],2/3)
+        self.assertEqual(report["markets"][1]["missing_years"],[2023,2024,2025])

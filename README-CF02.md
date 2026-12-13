@@ -28,7 +28,7 @@ Open http://localhost:5173. API documentation: http://127.0.0.1:8000/docs.
 Both CI workflows passed on 8e5d407, including browser navigation, report downloads and the high-severity npm audit gate. See [QA run](https://github.com/Mvsteey/corporate-finance-toolkit/actions/runs/49104268013).
 
 ## Data and limitations
-All 13 annual US implied ERP observations were matched to the January 2026 NYU Stern historical FCFE table on December 13, 2026. This is a fixed vintage, not a live feed. Country catalog remains provisional; historical CRP and industry datasets require user import. SEC live retrieval depends on availability and contact identification. Excel application recalculation and revised PDF visual inspection remain pending. Research snapshots are not live formulas.
+Historical ERP transcription remains provisional. This is a fixed vintage, not a live feed. Country catalog remains provisional; historical CRP and industry datasets require user import. SEC live retrieval depends on availability and contact identification. Excel application recalculation and revised PDF visual inspection remain pending. Research snapshots are not live formulas.
 
 See [methodology and setup](docs/cf02-guide.md), [market data](docs/market-data.md), and [QA notes](docs/cf02-qa.md).
 
