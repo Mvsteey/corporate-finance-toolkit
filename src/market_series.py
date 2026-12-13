@@ -33,3 +33,9 @@ def market_series(raw, kind):
     if not rows or len(rows)>10000:
         raise ValueError("Provide 1 to 10000 observations")
     return sorted(rows,key=lambda r:(r["market"],r["date"]))
+
+ERP_SOURCE="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histimpl.html"
+# Year-end observations, January 2026 source vintage.
+ERP_VALUES={2013:4.96,2014:5.78,2015:6.12,2016:5.69,2017:5.08,2018:5.96,2019:5.20,2020:4.72,2021:4.24,2022:5.94,2023:4.60,2024:4.33,2025:4.23}
+def historical_erp():
+    return [{"date":f"{year}-12-31","market":"US (mature-market benchmark)","value":value/100,"source":ERP_SOURCE,"method":"Implied ERP (FCFE)","vintage":"January 2026"} for year,value in sorted(ERP_VALUES.items())]

@@ -37,6 +37,13 @@ class ResearchTests(unittest.TestCase):
             market_series(raw.replace("0.05","5"),"erp")
         with self.assertRaises(ValueError):
             market_series(raw+"\n2024-01-01,Global,0.04,Test,Implied","erp")
+    def test_preloaded_erp(self):
+        from src.market_series import historical_erp
+        rows=historical_erp()
+        self.assertEqual(len(rows),13)
+        self.assertEqual(rows[0]["date"],"2013-12-31")
+        self.assertAlmostEqual(rows[-1]["value"],.0423)
+        self.assertTrue(all(r["vintage"]=="January 2026" for r in rows))
     def test_exports(self):
         self.assertIn("BRICS scenarios",html_report(self.a))
         self.assertIn("Apple beta",load_workbook(BytesIO(excel_report(self.a))).sheetnames)
