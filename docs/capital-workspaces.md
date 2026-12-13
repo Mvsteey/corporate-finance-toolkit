@@ -1,0 +1,2 @@
+# Workspace architecture
+Dashboard: read-only executive KPIs, capital structure, contribution, assumptions and scenario range. Calculator: editable assumptions, live calculation and existing research tools. Scenarios: sensitivity, fixed scenario shocks and BRICS. Reports: model summary, methodology, sources and existing exports. Shared React state and Python API retained. No historical series fabricated. Browser acceptance pending; uploaded research still excluded from exports.
