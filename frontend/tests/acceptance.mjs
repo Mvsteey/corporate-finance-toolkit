@@ -13,6 +13,11 @@ try {
   await page.screenshot({path:'test-artifacts/dashboard.png',fullPage:true});
   await page.getByRole('button',{name:'Calculator',exact:true}).click();
   await page.getByRole('heading',{name:'Capital model calculator'}).waitFor();
+  await page.getByRole('button',{name:'Inspect data quality'}).click();
+  await page.getByRole('heading',{name:'Research data inventory · 2013–2026'}).waitFor();
+  await page.getByText('CRP · No installed data',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Load research library'}).click();
+  await page.getByText('No local research datasets installed for this category.',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Load US historical ERP'}).click();
   await page.getByRole('button',{name:'Apply',exact:true}).first().waitFor();
   await page.getByRole('button',{name:'Check annual coverage'}).click();
