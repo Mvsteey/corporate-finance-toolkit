@@ -37,6 +37,11 @@ class ResearchTests(unittest.TestCase):
             market_series(raw.replace("0.05","5"),"erp")
         with self.assertRaises(ValueError):
             market_series(raw+"\n2024-01-01,Global,0.04,Test,Implied","erp")
+    def test_asset_beta_series(self):
+        from src.market_series import market_series
+        from src.cost_of_capital import relever
+        rows=market_series("date,market,value,source,method\n2025-01-01,Industry,0.8,Test,Unlevered","asset_beta")
+        self.assertAlmostEqual(relever(rows[0]["value"],.25,.2),.96)
     def test_preloaded_erp(self):
         from src.market_series import historical_erp
         rows=historical_erp()

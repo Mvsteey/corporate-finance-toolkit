@@ -5,7 +5,7 @@ import math
 from datetime import date
 
 def market_series(raw, kind):
-    if kind not in ("erp","crp","beta"):
+    if kind not in ("erp","crp","beta","asset_beta"):
         raise ValueError("Unknown series type")
     if len(raw)>2_000_000:
         raise ValueError("CSV exceeds 2 MB")
@@ -17,9 +17,9 @@ def market_series(raw, kind):
     seen=set()
     for row in reader:
         d=date.fromisoformat(row["date"]).isoformat()
-        market=row["market"].strip()
-        source=row["source"].strip()
-        method=row["method"].strip()
+        market=(row["market"] or "").strip()
+        source=(row["source"] or "").strip()
+        method=(row["method"] or "").strip()
         value=float(row["value"])
         if not market or not source or not method or not math.isfinite(value):
             raise ValueError("Every observation requires finite value, market, source and method")
