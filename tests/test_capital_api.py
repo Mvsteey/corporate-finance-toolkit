@@ -25,3 +25,21 @@ class CapitalAPITests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/apple").json()["statistics"]["n"],5)
     def test_export(self):
         self.assertEqual(self.client.post("/api/export/xlsx",json={}).content[:2],b"PK")
+    def test_integrated_exports(self):
+        from io import BytesIO
+        from openpyxl import load_workbook
+        payload={"base":{"erp":.06},"scenario_overrides":{"Stress":{"erp":.08}},"country_inputs":[{"country":"Test","country_premium":.02,"source":"Synthetic","as_of":"2026-01-01"}],"debt_history":[{"period_end":"2025-12-31","cost_of_debt":.05}]}
+        x=self.client.post("/api/report/xlsx",json=payload)
+        self.assertEqual(x.status_code,200)
+        wb=load_workbook(BytesIO(x.content))
+        self.assertEqual(wb["Assumptions"]["B4"].value,.06)
+        self.assertIn("Historical debt",wb.sheetnames)
+        self.assertIn("BRICS scenarios",wb.sheetnames)
+        self.assertIn("Country comparisons",wb.sheetnames)
+        self.assertEqual(wb["Summary"]["B4"].data_type,"f")
+        p=self.client.post("/api/report/pdf",json=payload)
+        self.assertEqual(p.status_code,200)
+        self.assertTrue(p.content.startswith(b"%PDF-"))
+    def test_report_invalid_inputs(self):
+        for kind in ("xlsx","pdf"):
+            self.assertEqual(self.client.post("/api/report/"+kind,json={"base":{"debt_weight":1}}).status_code,422)

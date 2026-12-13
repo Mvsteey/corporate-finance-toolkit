@@ -22,3 +22,17 @@ jobs:
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Browser acceptance
+        run: |
+          python -m uvicorn capital_api:app --host 127.0.0.1 --port 8000 > /tmp/cf02-api.log 2>&1 &
+          cd frontend
+          npm run dev -- --port 5173 --strictPort > /tmp/cf02-web.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fs http://127.0.0.1:8000/docs >/dev/null && curl -fs http://127.0.0.1:5173 >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/acceptance.mjs

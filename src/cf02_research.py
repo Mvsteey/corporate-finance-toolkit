@@ -17,7 +17,7 @@ COUNTRY_CATALOG=[["Brazil","Ba1",2.13,3.24],["Russia","NR",2.56,3.9],["India","B
 def country_catalog():
     return [{"country":name,"rating":rating,"default_spread":spread/100,"country_premium":crp/100,
              "mature_erp":MATURE_ERP,"as_of":"2026-01-05","source":PREMIUM_SOURCE,
-             "verification":"Matched published January 5 2026 table","method":"Unrated proxy" if rating=="NR" else "Rating-based estimate"} for name,rating,spread,crp in COUNTRY_CATALOG]
+             "verification":"Source-labelled; independent verification pending","method":"Unrated proxy" if rating=="NR" else "Rating-based estimate"} for name,rating,spread,crp in COUNTRY_CATALOG]
 
 def apple_returns():
     """Rounded cumulative total return facts, Apple FY2024 10-K, Item 5."""

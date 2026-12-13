@@ -158,7 +158,7 @@ def report_snapshots(p:IntegratedReport):
     countries_rows=countries(GlobalRequest(base=p.base,countries=p.country_inputs)) if p.country_inputs else []
     brics=records(brics_comparison(a))
     for row in brics:
-        row["verification"]="Matched published January 5 2026 table; not a live quote"
+        row["verification"]="Source-labelled; independent verification pending; not a live quote"
     return {"Custom scenarios":scenarios,"Country comparisons":countries_rows,"BRICS scenarios":brics,"Market research":p.market_series,"Rolling beta":p.rolling_beta,"Historical debt":p.debt_history}
 
 @app.post("/api/report/pdf")
