@@ -1,4 +1,4 @@
-# CF02 | Cost of Capital Analytics
+#  Cost of Capital Analytics
 
 A financial research workspace for estimating required returns, evaluating capital structure and comparing country risk, with BRICS as a priority and global coverage through custom inputs.
 
