@@ -57,7 +57,6 @@ def debt_facts(payload,opening_end,closing_end,as_of):
 def historical_debt_costs(payload, as_of, years=5):
     """Annual interest expense divided by average opening and closing gross debt."""
     from datetime import date
-    from src.sec import debt_facts
     date.fromisoformat(as_of)
     if not isinstance(years,int) or not 2 <= years <= 10:
         raise ValueError("years must be between 2 and 10")
@@ -65,11 +64,11 @@ def historical_debt_costs(payload, as_of, years=5):
     ends=set()
     for tag in ("LongTermDebtCurrent","LongTermDebtNoncurrent","CommercialPaper"):
         for row in facts.get(tag,{}).get("units",{}).get("USD",[]):
-            if row.get("form") in ("10-K","10-K/A") and not row.get("start") and row.get("filed","9999")<=as_of:
+            if row.get("form") in ("10-K","10-K/A") and not row.get("start") and row.get("filed","9999")<=as_of and row["end"]<=as_of:
                 ends.add(row["end"])
     rows=[]
     for opening,closing in zip(sorted(ends)[:-1],sorted(ends)[1:]):
-        if not 330 <= (date.fromisoformat(closing)-date.fromisoformat(opening)).days <= 400:
+        if not 330 <= (date.fromisoformat(closing)-date.fromisoformat(opening)).days <= 380:
             continue
         detail,cost=debt_facts(payload,opening,closing,as_of)
         if detail.value.isna().any() or cost is None:

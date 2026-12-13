@@ -17,6 +17,15 @@ class ResearchTests(unittest.TestCase):
     def test_exports(self):
         self.assertIn("BRICS scenarios",html_report(self.a))
         self.assertIn("Apple beta",load_workbook(BytesIO(excel_report(self.a))).sheetnames)
+    def test_historical_debt(self):
+        ends=["2022-09-24","2023-09-30","2024-09-28"]
+        facts={tag:{"units":{"USD":[{"end":end,"filed":"2024-11-01","form":"10-K","val":100000000} for end in ends]}} for tag in ["LongTermDebtCurrent","LongTermDebtNoncurrent","CommercialPaper"]}
+        facts["InterestExpense"]={"units":{"USD":[{"start":"2022-09-25","end":ends[1],"filed":"2024-11-01","form":"10-K","val":15000000}]}}
+        out=historical_debt_costs({"facts":{"us-gaap":facts}},"2024-11-01")
+        self.assertEqual(len(out),2)
+        self.assertAlmostEqual(out.cost_of_debt.iloc[0],.05)
+        self.assertTrue(pd.isna(out.cost_of_debt.iloc[1]))
+        self.assertEqual(out.average_debt.iloc[0],300)
     def test_missing_debt(self):
         df,cost=debt_facts({"facts":{"us-gaap":{}}},"2023-09-30","2024-09-28","2024-11-01")
         self.assertEqual(len(df),7)

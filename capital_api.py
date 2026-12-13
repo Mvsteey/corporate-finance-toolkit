@@ -84,11 +84,16 @@ class SEC(BaseModel):
     opening_end:str
     closing_end:str
     cutoff:str
+class DebtHistory(BaseModel):
+    cik:str
+    contact:str
+    as_of:str
+    years:int=5
 @app.post("/api/sec/debt-history")
-def sec_debt_history(p:dict):
+def sec_debt_history(p:DebtHistory):
     def run():
-        payload=fetch_companyfacts(p["cik"],p["contact"])
-        return records(historical_debt_costs(payload,p["as_of"],int(p.get("years",5))))
+        payload=fetch_companyfacts(p.cik,p.contact)
+        return records(historical_debt_costs(payload,p.as_of,p.years))
     return guard(run)
 @app.post("/api/sec")
 def sec(p:SEC):
