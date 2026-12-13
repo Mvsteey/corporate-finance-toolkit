@@ -14,6 +14,12 @@ class ResearchTests(unittest.TestCase):
         df=brics_comparison(self.a)
         self.assertEqual(len(df),5)
         self.assertAlmostEqual(df.loc[df.country=="China","wacc"].iloc[0],.8*(.04+1.4*.0423+.0091)+.2*.04)
+    def test_country_exposure(self):
+        zero=brics_comparison(replace(self.a,country_exposure=0))
+        self.assertTrue((zero.wacc_increment.abs()<1e-12).all())
+        full=brics_comparison(replace(self.a,country_exposure=1))
+        self.assertAlmostEqual(full.loc[full.country=="Brazil","wacc_increment"].iloc[0],.8*.0324)
+        self.assertEqual(full.loc[full.country=="Russia","rating"].iloc[0],"NR")
     def test_exports(self):
         self.assertIn("BRICS scenarios",html_report(self.a))
         self.assertIn("Apple beta",load_workbook(BytesIO(excel_report(self.a))).sheetnames)

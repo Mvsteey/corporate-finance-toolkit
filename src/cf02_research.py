@@ -25,8 +25,13 @@ def brics_comparison(a):
     rows=[]
     for country,crp in COUNTRY_PREMIUMS.items():
         scenario=replace(a,erp=MATURE_ERP,country_premium=crp)
-        rows.append({"country":country,"mature_erp":MATURE_ERP,"country_premium":crp,
-                     "published_total_erp":MATURE_ERP+crp,**calculate(scenario)})
+        result=calculate(scenario)
+        baseline=calculate(replace(scenario,country_premium=0))
+        rating,spread={"Brazil":("Ba1",.0213),"Russia":("NR",.0256),"India":("Baa3",.0187),"China":("A1",.006),"South Africa":("Ba2",.0256)}[country]
+        rows.append({"country":country,"rating":rating,"default_spread":spread,"mature_erp":MATURE_ERP,"country_premium":crp,
+                     "published_total_erp":MATURE_ERP+crp,"country_exposure":a.country_exposure,
+                     "equity_risk_addon":a.country_exposure*crp,"wacc_increment":result["wacc"]-baseline["wacc"],
+                     "source_date":"2026-01-05","estimate_note":"Unrated proxy; no CDS estimate" if country=="Russia" else "Rating-based estimate",**result})
     return pd.DataFrame(rows)
 
 def debt_facts(payload,opening_end,closing_end,as_of):
