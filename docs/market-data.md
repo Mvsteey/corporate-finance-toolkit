@@ -6,4 +6,4 @@ Download the dated country risk or regional industry beta workbook. Convert each
 
 Unlevered beta is relevered using beta_L = beta_U * (1 + (1-tax)*D/E), assuming negligible debt beta. D/E uses market-value debt weight divided by equity weight. Financial firms may require a different approach.
 
-The 2013–2025 US implied ERP values require a separate row-level audit against https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histimpl.html. US ERP and mature-market ERP are not necessarily interchangeable after a US sovereign downgrade.
+All 13 annual 2013–2025 US implied ERP (FCFE) observations were matched on December 13, 2026 against the January 2026 table at https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histimpl.html. US ERP and mature-market ERP are not necessarily interchangeable after a US sovereign downgrade.
