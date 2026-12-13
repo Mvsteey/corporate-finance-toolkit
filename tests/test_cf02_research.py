@@ -20,6 +20,10 @@ class ResearchTests(unittest.TestCase):
         full=brics_comparison(replace(self.a,country_exposure=1))
         self.assertAlmostEqual(full.loc[full.country=="Brazil","wacc_increment"].iloc[0],.8*.0324)
         self.assertEqual(full.loc[full.country=="Russia","rating"].iloc[0],"NR")
+    def test_global_comparison(self):
+        rows=global_comparison(self.a,[{"country":"Nigeria","country_premium":.06,"source":"Synthetic test","as_of":"2026-01-01"}])
+        self.assertEqual(rows.country.iloc[0],"Nigeria")
+        self.assertAlmostEqual(rows.wacc_increment.iloc[0],.8*.06)
     def test_exports(self):
         self.assertIn("BRICS scenarios",html_report(self.a))
         self.assertIn("Apple beta",load_workbook(BytesIO(excel_report(self.a))).sheetnames)

@@ -34,6 +34,27 @@ def brics_comparison(a):
                      "source_date":"2026-01-05","estimate_note":"Unrated proxy; no CDS estimate" if country=="Russia" else "Rating-based estimate",**result})
     return pd.DataFrame(rows)
 
+def global_comparison(a, countries):
+    """User-sourced country inputs, with no geographic restriction."""
+    from datetime import date
+    import math
+    rows=[]
+    for item in countries:
+        name=item["country"].strip()
+        crp=item["country_premium"]
+        source=item["source"].strip()
+        as_of=item["as_of"]
+        date.fromisoformat(as_of)
+        if not name or not source or not math.isfinite(crp) or not 0 <= crp <= 1:
+            raise ValueError("Provide a country, source, date and country premium between 0 and 100%")
+        scenario=replace(a,country_premium=crp)
+        result=calculate(scenario)
+        baseline=calculate(replace(scenario,country_premium=0))
+        rows.append({"country":name,"mature_erp":a.erp,"country_premium":crp,"country_exposure":a.country_exposure,
+                     "equity_risk_addon":a.country_exposure*crp,"wacc_increment":result["wacc"]-baseline["wacc"],
+                     "source_date":as_of,"source":source,"estimate_note":"User-supplied; not independently verified",**result})
+    return pd.DataFrame(rows)
+
 def debt_facts(payload,opening_end,closing_end,as_of):
     """Strict non-overlapping debt components; missing is not zero."""
     if opening_end>=closing_end:
