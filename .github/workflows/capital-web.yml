@@ -27,7 +27,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
       - name: Dependency audit
-        run: npm audit --json > ../npm-audit.json || true
+        run: npm audit --audit-level=high --json > ../npm-audit.json
         working-directory: frontend
       - name: Browser acceptance
         run: |
