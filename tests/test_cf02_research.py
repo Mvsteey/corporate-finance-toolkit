@@ -55,6 +55,12 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual(wb["Summary"]["B4"].data_type,"f")
         self.assertEqual(wb["Sensitivity"]["B2"].data_type,"f")
         self.assertEqual(wb["Market research"]["A2"].data_type,"s")
+    def test_report_snapshots(self):
+        from capital_api import IntegratedReport, Assumptions, report_snapshots
+        p=IntegratedReport(base=Assumptions(),scenario_overrides={"Test":{"erp":.06}})
+        rows=report_snapshots(p)
+        self.assertEqual(len(rows["BRICS scenarios"]),5)
+        self.assertAlmostEqual(rows["Custom scenarios"][0]["wacc"],.8*(.04+1.4*.06)+.2*.04)
     def test_pdf_report(self):
         from src.pdf_report import integrated_pdf
         data=integrated_pdf(self.a,{"Market research":[{"source":"<test>","value":.05}]})

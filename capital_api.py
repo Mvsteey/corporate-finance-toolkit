@@ -146,18 +146,28 @@ def diagnostics(p:Diagnostics):
     return guard(run)
 class IntegratedReport(BaseModel):
     base:Assumptions
-    scenarios:list[dict]=[]
-    countries:list[dict]=[]
+    scenario_overrides:dict[str,dict[str,float]]={}
+    country_inputs:list[CountryInput]=[]
+    debt_history:list[dict]=[]
     market_series:list[dict]=[]
     rolling_beta:list[dict]=[]
 
+def report_snapshots(p:IntegratedReport):
+    a=p.base.engine()
+    scenarios=scenario_analysis(ScenarioRequest(base=p.base,scenarios=p.scenario_overrides))["scenarios"] if p.scenario_overrides else []
+    countries_rows=countries(GlobalRequest(base=p.base,countries=p.country_inputs)) if p.country_inputs else []
+    brics=records(brics_comparison(a))
+    for row in brics:
+        row["verification"]="Legacy estimates; independent source audit required"
+    return {"Custom scenarios":scenarios,"Country comparisons":countries_rows,"BRICS scenarios":brics,"Market research":p.market_series,"Rolling beta":p.rolling_beta,"Historical debt":p.debt_history}
+
 @app.post("/api/report/pdf")
 def report_pdf(p:IntegratedReport):
-    return guard(lambda:Response(integrated_pdf(p.base.engine(),{"Custom scenarios":p.scenarios,"Country comparisons":p.countries,"Market research":p.market_series,"Rolling beta":p.rolling_beta}),media_type="application/pdf",headers={"Content-Disposition":'attachment; filename="capital-research.pdf"'}))
+    return guard(lambda:Response(integrated_pdf(p.base.engine(),report_snapshots(p)),media_type="application/pdf",headers={"Content-Disposition":'attachment; filename="capital-research.pdf"'}))
 
 @app.post("/api/report/xlsx")
 def report_xlsx(p:IntegratedReport):
-    return guard(lambda:Response(integrated_excel(p.base.engine(),{"Custom scenarios":p.scenarios,"Country comparisons":p.countries,"Market research":p.market_series,"Rolling beta":p.rolling_beta}),media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+    return guard(lambda:Response(integrated_excel(p.base.engine(),report_snapshots(p)),media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
 
 @app.post("/api/export/{kind}")
 def export(kind:str,p:Assumptions):
