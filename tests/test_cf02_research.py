@@ -27,7 +27,7 @@ class ResearchTests(unittest.TestCase):
     def test_catalog(self):
         rows=country_catalog()
         self.assertEqual(len(rows),28)
-        self.assertTrue(all(c["verification"]=="Matched published January 5 2026 table" for c in rows))
+        self.assertTrue(all(c["verification"]=="Source-labelled; full audit pending" for c in rows))
         self.assertAlmostEqual(next(c for c in rows if c["country"]=="Nigeria")["country_premium"],.0841)
         self.assertTrue(all(c["as_of"]=="2026-01-05" for c in rows))
     def test_market_series(self):

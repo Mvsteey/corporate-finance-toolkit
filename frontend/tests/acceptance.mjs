@@ -15,6 +15,8 @@ try {
   await page.getByRole('heading',{name:'Capital model calculator'}).waitFor();
   await page.getByRole('button',{name:'Load US historical ERP'}).click();
   await page.getByRole('button',{name:'Apply',exact:true}).first().waitFor();
+  await page.getByRole('button',{name:'Check annual coverage'}).click();
+  await page.getByText('92.86%',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Apply',exact:true}).first().click();
   await page.screenshot({path:'test-artifacts/calculator.png',fullPage:true});
   await page.getByRole('button',{name:'Scenarios',exact:true}).click();
