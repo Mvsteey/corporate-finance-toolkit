@@ -12,6 +12,13 @@ MATURE_ERP=.0423
 # Selected numerical estimates, January 2026; not a redistributed source workbook.
 COUNTRY_PREMIUMS={"Brazil":.0324,"Russia":.039,"India":.0285,"China":.0091,"South Africa":.039}
 
+# Curated January 5, 2026 observations; not a live feed.
+COUNTRY_CATALOG=[["Brazil","Ba1",2.13,3.24],["Russia","NR",2.56,3.9],["India","Baa3",1.87,2.85],["China","A1",0.6,0.91],["South Africa","Ba2",2.56,3.9],["Egypt","Caa1",6.37,9.71],["Ethiopia","Caa2",7.65,11.66],["Iran","NR",6.37,9.71],["Indonesia","Baa2",1.62,2.46],["Nigeria","B3",5.52,8.41],["Ghana","Caa1",6.37,9.71],["Kenya","Caa1",6.37,9.71],["Morocco","Ba1",2.13,3.24],["Germany","Aaa",0,0],["Canada","Aaa",0,0],["Australia","Aaa",0,0],["Japan","A1",0.6,0.91],["France","Aa3",0.51,0.78],["Mexico","Baa2",1.62,2.46],["Poland","A2",0.72,1.1],["Malaysia","A3",1.02,1.55],["Singapore","Aaa",0,0],["Argentina","Caa1",6.37,9.71],["Chile","A2",0.72,1.1],["Saudi Arabia","Aa3",0.51,0.78],["Netherlands","Aaa",0,0],["Norway","Aaa",0,0],["Pakistan","Caa1",6.37,9.71]]
+def country_catalog():
+    return [{"country":name,"rating":rating,"default_spread":spread/100,"country_premium":crp/100,
+             "mature_erp":MATURE_ERP,"as_of":"2026-01-05","source":PREMIUM_SOURCE,
+             "method":"Unrated proxy" if rating=="NR" else "Rating-based estimate"} for name,rating,spread,crp in COUNTRY_CATALOG]
+
 def apple_returns():
     """Rounded cumulative total return facts, Apple FY2024 10-K, Item 5."""
     levels=pd.DataFrame({"date":pd.to_datetime(["2019-09-27","2020-09-26","2021-09-25","2022-09-24","2023-09-30","2024-09-28"]),

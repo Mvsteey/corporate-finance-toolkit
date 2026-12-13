@@ -122,7 +122,7 @@ if research == "Beta estimation":
 if research == "Cost of equity":
     st.subheader('BRICS | controlled USD scenarios')
     comparison=brics_comparison(a)
-    st.dataframe(comparison.style.format({k:'{:.2%}' for k in comparison.columns if k!='country'}),hide_index=True)
+    st.dataframe(comparison.style.format({k:'{:.2%}' for k in comparison.select_dtypes(include='number').columns if k!='country_exposure'}),hide_index=True)
     st.plotly_chart(chart(go.Figure(go.Bar(x=comparison.country,y=100*comparison.wacc,marker_color='#10B981')),'WACC (%)'),use_container_width=True)
     st.caption('January 2026 premium estimates; common user financing assumptions, mature ERP 4.23%. Russia unrated; estimate uncertain. '+PREMIUM_SOURCE)
     st.subheader("CAPM and country risk")

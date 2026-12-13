@@ -24,6 +24,11 @@ class ResearchTests(unittest.TestCase):
         rows=global_comparison(self.a,[{"country":"Nigeria","country_premium":.06,"source":"Synthetic test","as_of":"2026-01-01"}])
         self.assertEqual(rows.country.iloc[0],"Nigeria")
         self.assertAlmostEqual(rows.wacc_increment.iloc[0],.8*.06)
+    def test_catalog(self):
+        rows=country_catalog()
+        self.assertEqual(len(rows),28)
+        self.assertAlmostEqual(next(c for c in rows if c["country"]=="Nigeria")["country_premium"],.0841)
+        self.assertTrue(all(c["as_of"]=="2026-01-05" for c in rows))
     def test_exports(self):
         self.assertIn("BRICS scenarios",html_report(self.a))
         self.assertIn("Apple beta",load_workbook(BytesIO(excel_report(self.a))).sheetnames)

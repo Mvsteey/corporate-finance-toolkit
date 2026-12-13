@@ -5,7 +5,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 from src.cost_of_capital import CapitalInputs, calculate, estimate_beta, rolling_beta, industry_beta, interest_cost, synthetic_spread, market_debt_weight, dcf_patch, unlever, relever
 from src.capital_data import parse_returns, treasury_yields
-from src.cf02_research import apple_beta, apple_returns, brics_comparison, global_comparison, debt_facts, historical_debt_costs, excel_report, html_report
+from src.cf02_research import apple_beta, apple_returns, brics_comparison, country_catalog, global_comparison, debt_facts, historical_debt_costs, excel_report, html_report
 from src.sec import fetch_companyfacts
 
 app=FastAPI(title="Cost of Capital Analytics")
@@ -60,6 +60,9 @@ def scenario_analysis(p: ScenarioRequest):
             item["delta_wacc"] = item["wacc"] - base
         return {"base_wacc": base, "scenarios": output}
     return guard(run)
+
+@app.get("/api/countries/catalog")
+def catalog(): return country_catalog()
 
 class CountryInput(BaseModel):
     country:str
