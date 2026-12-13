@@ -29,6 +29,14 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual(len(rows),28)
         self.assertAlmostEqual(next(c for c in rows if c["country"]=="Nigeria")["country_premium"],.0841)
         self.assertTrue(all(c["as_of"]=="2026-01-05" for c in rows))
+    def test_market_series(self):
+        from src.market_series import market_series
+        raw="date,market,value,source,method\n2024-01-01,Global,0.05,Test,Implied\n2023-01-01,Global,0.06,Test,Implied"
+        self.assertEqual(market_series(raw,"erp")[0]["value"],.06)
+        with self.assertRaises(ValueError):
+            market_series(raw.replace("0.05","5"),"erp")
+        with self.assertRaises(ValueError):
+            market_series(raw+"\n2024-01-01,Global,0.04,Test,Implied","erp")
     def test_exports(self):
         self.assertIn("BRICS scenarios",html_report(self.a))
         self.assertIn("Apple beta",load_workbook(BytesIO(excel_report(self.a))).sheetnames)

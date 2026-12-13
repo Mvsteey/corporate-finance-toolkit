@@ -7,6 +7,7 @@ from src.cost_of_capital import CapitalInputs, calculate, estimate_beta, rolling
 from src.capital_data import parse_returns, treasury_yields
 from src.cf02_research import apple_beta, apple_returns, brics_comparison, country_catalog, global_comparison, debt_facts, historical_debt_costs, excel_report, html_report
 from src.sec import fetch_companyfacts
+from src.market_series import market_series
 
 app=FastAPI(title="Cost of Capital Analytics")
 class Assumptions(BaseModel):
@@ -82,6 +83,8 @@ def countries(p:GlobalRequest):
 
 class CSV(BaseModel):
     csv:str
+@app.post("/api/market-series/{kind}")
+def series(kind:str,p:CSV): return guard(lambda:market_series(p.csv,kind))
 @app.post("/api/beta")
 def beta(p:CSV):
     def run():
