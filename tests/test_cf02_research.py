@@ -90,3 +90,11 @@ class ResearchTests(unittest.TestCase):
         facts["InterestExpense"]={"units":{"USD":[{"start":"2023-10-01","end":"2024-09-28","filed":"2024-11-01","form":"10-K","val":15000000}]}}
         _,cost=debt_facts({"facts":{"us-gaap":facts}},"2023-09-30","2024-09-28","2024-11-01")
         self.assertAlmostEqual(cost,.05)
+
+    def test_industry_benchmarks(self):
+        from src.market_series import industry_benchmarks
+        rows=industry_benchmarks("asset_beta")
+        self.assertEqual(len(rows),10)
+        self.assertEqual(rows[0]["firm_count"],52)
+        self.assertAlmostEqual(rows[0]["value"],.93)
+        self.assertAlmostEqual(industry_benchmarks("beta")[-1]["value"],1.41)

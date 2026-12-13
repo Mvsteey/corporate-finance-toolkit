@@ -1,3 +1,4 @@
+from typing import Literal
 from dataclasses import replace
 import json
 from fastapi import FastAPI, HTTPException
@@ -85,6 +86,11 @@ def countries(p:GlobalRequest):
 
 class CSV(BaseModel):
     csv:str
+@app.get("/api/market-series/industry/{kind}")
+def industry_series(kind: Literal["beta","asset_beta"]):
+    from src.market_series import industry_benchmarks
+    return industry_benchmarks(kind)
+
 @app.get("/api/market-series/erp")
 def erp_history(): return historical_erp()
 @app.post("/api/market-series/{kind}")
@@ -158,7 +164,7 @@ def report_snapshots(p:IntegratedReport):
     countries_rows=countries(GlobalRequest(base=p.base,countries=p.country_inputs)) if p.country_inputs else []
     brics=records(brics_comparison(a))
     for row in brics:
-        row["verification"]="Matched published January 5 2026 table; not a live quote"
+        row["verification"]="Source-labelled; full audit pending; not a live quote"
     return {"Custom scenarios":scenarios,"Country comparisons":countries_rows,"BRICS scenarios":brics,"Market research":p.market_series,"Rolling beta":p.rolling_beta,"Historical debt":p.debt_history}
 
 @app.post("/api/report/pdf")

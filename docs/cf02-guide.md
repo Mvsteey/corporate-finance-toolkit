@@ -13,7 +13,7 @@ Cost of equity = risk-free rate + levered beta × mature-market ERP + country ex
 
 ## Release gates
 - Historical ERP series verified against January 2026 NYU Stern table (13 observations).
-- Country catalog transcription checked against published table (28 rows).
+- Country catalog audit pending.
 - Import and audit dated historical CRP and industry beta datasets.
 - Run automated tests and browser acceptance checks.
 - Inspect PDF pagination and Excel formula recalculation.
