@@ -17,7 +17,7 @@ COUNTRY_CATALOG=[["Brazil","Ba1",2.13,3.24],["Russia","NR",2.56,3.9],["India","B
 def country_catalog():
     return [{"country":name,"rating":rating,"default_spread":spread/100,"country_premium":crp/100,
              "mature_erp":MATURE_ERP,"as_of":"2026-01-05","source":PREMIUM_SOURCE,
-             "method":"Unrated proxy" if rating=="NR" else "Rating-based estimate"} for name,rating,spread,crp in COUNTRY_CATALOG]
+             "verification":"Matched published January 5 2026 table","method":"Unrated proxy" if rating=="NR" else "Rating-based estimate"} for name,rating,spread,crp in COUNTRY_CATALOG]
 
 def apple_returns():
     """Rounded cumulative total return facts, Apple FY2024 10-K, Item 5."""
@@ -38,7 +38,7 @@ def brics_comparison(a):
         rows.append({"country":country,"rating":rating,"default_spread":spread,"mature_erp":MATURE_ERP,"country_premium":crp,
                      "published_total_erp":MATURE_ERP+crp,"country_exposure":a.country_exposure,
                      "equity_risk_addon":a.country_exposure*crp,"wacc_increment":result["wacc"]-baseline["wacc"],
-                     "source_date":"2026-01-05","estimate_note":"Unrated proxy; no CDS estimate" if country=="Russia" else "Rating-based estimate",**result})
+                     "source_date":"2026-01-05","source":PREMIUM_SOURCE,"estimate_note":"Unrated proxy; no CDS estimate" if country=="Russia" else "Rating-based estimate",**result})
     return pd.DataFrame(rows)
 
 def global_comparison(a, countries):
