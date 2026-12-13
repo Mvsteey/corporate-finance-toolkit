@@ -7,3 +7,5 @@ nbconvert>=7,<8
 ipykernel>=6,<8
 
 reportlab>=4.2,<5
+
+xlrd>=2.0.1,<3

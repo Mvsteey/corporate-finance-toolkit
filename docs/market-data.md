@@ -20,3 +20,6 @@ Use python -m src.archive_normalizer --help. Explicitly map the worksheet, zero-
 January 2025 archive links:
 - https://pages.stern.nyu.edu/~adamodar/pc/archives/ctryprem24.xlsx
 - https://pages.stern.nyu.edu/~adamodar/pc/archives/betaGlobal24.xls
+
+## Local archive processing
+Install requirements.txt (includes xlrd for legacy .xls). Run python -m src.archive_normalizer --help. Inspect workbook sheet names and columns with pandas.ExcelFile and read_excel before selecting mappings. For the country workbook, separate rating and proxy sections to preserve methodologies. Upload normalized CSV via Calculator > Historical market intelligence; select CRP or beta as appropriate. Do not treat vintage as current data.
