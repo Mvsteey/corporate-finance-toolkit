@@ -7,6 +7,7 @@ from src.cost_of_capital import CapitalInputs, calculate, estimate_beta, rolling
 from src.capital_data import parse_returns, treasury_yields
 from src.cf02_research import apple_beta, apple_returns, brics_comparison, country_catalog, global_comparison, debt_facts, historical_debt_costs, excel_report, html_report
 from src.sec import fetch_companyfacts
+from src.integrated_report import integrated_excel
 from src.market_series import market_series, historical_erp
 
 app=FastAPI(title="Cost of Capital Analytics")
@@ -142,6 +143,17 @@ def diagnostics(p:Diagnostics):
         label,spread=synthetic_spread(p.coverage)
         return {"asset_beta":asset,"levered_beta":levered,"historical_debt_cost":interest_cost(p.interest,p.opening,p.closing),"credit_label":label,"illustrative_spread":spread,"market_debt_weight":market_debt_weight(p.debt,p.equity)}
     return guard(run)
+class IntegratedReport(BaseModel):
+    base:Assumptions
+    scenarios:list[dict]=[]
+    countries:list[dict]=[]
+    market_series:list[dict]=[]
+    rolling_beta:list[dict]=[]
+
+@app.post("/api/report/xlsx")
+def report_xlsx(p:IntegratedReport):
+    return guard(lambda:Response(integrated_excel(p.base.engine(),{"Custom scenarios":p.scenarios,"Country comparisons":p.countries,"Market research":p.market_series,"Rolling beta":p.rolling_beta}),media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+
 @app.post("/api/export/{kind}")
 def export(kind:str,p:Assumptions):
     def run():

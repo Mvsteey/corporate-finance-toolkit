@@ -49,6 +49,12 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual(rows[0]["date"],"2013-12-31")
         self.assertAlmostEqual(rows[-1]["value"],.0423)
         self.assertTrue(all(r["vintage"]=="January 2026" for r in rows))
+    def test_integrated_excel(self):
+        from src.integrated_report import integrated_excel
+        wb=load_workbook(BytesIO(integrated_excel(self.a,{"Market research":[{"source":"=1+1","value":.05}]})))
+        self.assertEqual(wb["Summary"]["B4"].data_type,"f")
+        self.assertEqual(wb["Sensitivity"]["B2"].data_type,"f")
+        self.assertEqual(wb["Market research"]["A2"].data_type,"s")
     def test_exports(self):
         self.assertIn("BRICS scenarios",html_report(self.a))
         self.assertIn("Apple beta",load_workbook(BytesIO(excel_report(self.a))).sheetnames)
