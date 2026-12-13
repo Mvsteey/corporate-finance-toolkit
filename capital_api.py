@@ -1,0 +1,89 @@
+from dataclasses import replace
+import json
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import Response
+from pydantic import BaseModel
+from src.cost_of_capital import CapitalInputs, calculate, estimate_beta, industry_beta, interest_cost, synthetic_spread, market_debt_weight, dcf_patch, unlever, relever
+from src.capital_data import parse_returns, treasury_yields
+from src.cf02_research import apple_beta, apple_returns, brics_comparison, debt_facts, excel_report, html_report
+from src.sec import fetch_companyfacts
+
+app=FastAPI(title="Cost of Capital Analytics")
+class Assumptions(BaseModel):
+    risk_free:float=.04
+    beta:float=1.4
+    erp:float=.05
+    debt_cost:float=.05
+    tax:float=.2
+    debt_weight:float=.2
+    country_premium:float=0
+    country_exposure:float=1
+    def engine(self): return CapitalInputs(**self.model_dump())
+def records(df): return json.loads(df.to_json(orient="records",date_format="iso"))
+def guard(fn):
+    try: return fn()
+    except (ValueError,KeyError,TypeError) as e: raise HTTPException(422,str(e)) from e
+    except OSError as e: raise HTTPException(502,"External data provider unavailable") from e
+@app.post("/api/model")
+def model(p:Assumptions):
+    def run():
+        a=p.engine()
+        r=calculate(a)
+        scenarios=[{"name":n,**calculate(replace(a,erp=max(0,a.erp+s),debt_cost=max(0,a.debt_cost+s)))} for n,s in [("Base",0),("Optimistic",-.01),("Pessimistic",.01)]]
+        betas=[.6,.8,1,1.2,1.4,1.6,1.8,2]
+        premiums=[.03,.04,.05,.06,.07,.08]
+        return {**r,"equity_contribution":(1-a.debt_weight)*r["cost_equity"],"debt_contribution":a.debt_weight*r["after_tax_debt"],"scenarios":scenarios,"brics":records(brics_comparison(a)),"heatmap":{"betas":betas,"premiums":premiums,"values":[[calculate(replace(a,beta=b,erp=e))["wacc"] for e in premiums] for b in betas]}}
+    return guard(run)
+@app.get("/api/apple")
+def apple(): return {"statistics":apple_beta(),"returns":records(apple_returns()),"note":"Five annual observations; exploratory only."}
+class CSV(BaseModel):
+    csv:str
+@app.post("/api/beta")
+def beta(p:CSV):
+    def run():
+        if len(p.csv)>2_000_000: raise ValueError("CSV exceeds 2 MB")
+        df=parse_returns(p.csv.encode())
+        return {"statistics":estimate_beta(df),"returns":records(df)}
+    return guard(run)
+@app.get("/api/treasury/{year}")
+def treasury(year:int): return guard(lambda:records(treasury_yields(year)))
+class SEC(BaseModel):
+    cik:str
+    contact:str
+    opening_end:str
+    closing_end:str
+    cutoff:str
+@app.post("/api/sec")
+def sec(p:SEC):
+    def run():
+        df,cost=debt_facts(fetch_companyfacts(p.cik,p.contact),p.opening_end,p.closing_end,p.cutoff)
+        return {"facts":records(df),"cost":cost}
+    return guard(run)
+class Diagnostics(BaseModel):
+    peers:list[dict[str,float]]
+    target_de:float
+    tax:float
+    interest:float
+    opening:float
+    closing:float
+    coverage:float
+    debt:float
+    equity:float
+@app.post("/api/diagnostics")
+def diagnostics(p:Diagnostics):
+    def run():
+        asset,levered=industry_beta(p.peers,p.target_de,p.tax)
+        label,spread=synthetic_spread(p.coverage)
+        return {"asset_beta":asset,"levered_beta":levered,"historical_debt_cost":interest_cost(p.interest,p.opening,p.closing),"credit_label":label,"illustrative_spread":spread,"market_debt_weight":market_debt_weight(p.debt,p.equity)}
+    return guard(run)
+@app.post("/api/export/{kind}")
+def export(kind:str,p:Assumptions):
+    def run():
+        a=p.engine()
+        calculate(a)
+        if kind=="xlsx": data,mime=excel_report(a),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        elif kind=="html": data,mime=html_report(a),"text/html"
+        elif kind=="json": data,mime=json.dumps(dcf_patch(a)),"application/json"
+        else: raise HTTPException(404,"Unknown export")
+        return Response(data,media_type=mime,headers={"Content-Disposition":f'attachment; filename="capital-research.{kind}"'})
+    return guard(run)
