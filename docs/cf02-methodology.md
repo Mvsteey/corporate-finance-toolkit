@@ -19,3 +19,8 @@ Aswath Damodaran, Country Default Spreads and Risk Premiums, January 5 2026, htt
 SEC financing extraction uses the existing point-in-time annual fact selector. Strict debt scope: current and noncurrent term debt plus commercial paper; no missing value is silently zero-filled. Other borrowings and leases may require separate reconciliation. Interest expense may be absent from standard tags; cash interest paid is not substituted. Historical cost is only calculated when all components are available. Live retrieval requires an identifying contact; it is not exercised by offline CI.
 
 Excel and printable HTML exports contain current assumptions, base results, BRICS scenarios, filing-based beta and source references. They do not include live SEC retrieval results or uploaded returns. Rates are decimals.
+
+
+## Rolling beta extension
+
+User-uploaded return CSVs can be analysed with trailing 24-observation OLS beta. Each estimate is dated at the final observation in its window and includes R-squared and observation count. The API permits window configuration; a minimum of 12 paired returns is enforced. Estimates are backward-looking and sensitive to window, benchmark, currency, frequency and outliers. Classical OLS intervals are not robust to heteroskedasticity or serial correlation. No third-party market data is redistributed.

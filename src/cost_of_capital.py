@@ -34,6 +34,26 @@ def estimate_beta(returns, min_observations=12):
     return dict(beta=r.slope,alpha=r.intercept,r_squared=r.rvalue**2,se=r.stderr,
                 lower=r.slope-q*r.stderr,upper=r.slope+q*r.stderr,n=len(x))
 
+
+def rolling_beta(returns, window=24, min_observations=12):
+    """Trailing-window OLS beta, dated at each window's final return."""
+    if not isinstance(window, int) or not isinstance(min_observations, int) or min_observations < 3 or window < min_observations:
+        raise ValueError("Window must be >= minimum observations >= 3")
+    x=returns[["date","market","stock"]].dropna().sort_values("date").reset_index(drop=True)
+    if x.date.duplicated().any(): raise ValueError("Duplicate return dates")
+    for key in ("market","stock"):
+        x[key]=pd.to_numeric(x[key],errors="raise")
+        if not x[key].map(math.isfinite).all() or (x[key]<-1).any():
+            raise ValueError("Returns must be finite simple returns >= -100%")
+    rows=[]
+    for end in range(min_observations,len(x)+1):
+        sample=x.iloc[max(0,end-window):end]
+        if len(sample)>=min_observations:
+            result=estimate_beta(sample,min_observations=min_observations)
+            rows.append({"date":x.date.iloc[end-1].isoformat(),"beta":result["beta"],"r_squared":result["r_squared"],"observations":result["n"]})
+    if not rows: raise ValueError("Not enough paired observations for rolling beta")
+    return pd.DataFrame(rows)
+
 def interest_cost(interest, opening_debt, closing_debt):
     finite(interest,opening_debt,closing_debt)
     if min(interest,opening_debt,closing_debt)<0 or opening_debt+closing_debt<=0:

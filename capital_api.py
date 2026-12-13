@@ -3,7 +3,7 @@ import json
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel
-from src.cost_of_capital import CapitalInputs, calculate, estimate_beta, industry_beta, interest_cost, synthetic_spread, market_debt_weight, dcf_patch, unlever, relever
+from src.cost_of_capital import CapitalInputs, calculate, estimate_beta, rolling_beta, industry_beta, interest_cost, synthetic_spread, market_debt_weight, dcf_patch, unlever, relever
 from src.capital_data import parse_returns, treasury_yields
 from src.cf02_research import apple_beta, apple_returns, brics_comparison, debt_facts, excel_report, html_report
 from src.sec import fetch_companyfacts
@@ -69,6 +69,12 @@ def beta(p:CSV):
         if len(p.csv)>2_000_000: raise ValueError("CSV exceeds 2 MB")
         df=parse_returns(p.csv.encode())
         return {"statistics":estimate_beta(df),"returns":records(df)}
+    return guard(run)
+@app.post("/api/beta/rolling")
+def beta_rolling(p:CSV, window:int=24):
+    def run():
+        if len(p.csv)>2_000_000: raise ValueError("CSV exceeds 2 MB")
+        return records(rolling_beta(parse_returns(p.csv.encode()),window=window))
     return guard(run)
 @app.get("/api/treasury/{year}")
 def treasury(year:int): return guard(lambda:records(treasury_yields(year)))

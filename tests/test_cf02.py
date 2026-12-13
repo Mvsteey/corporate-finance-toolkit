@@ -17,6 +17,16 @@ class CF02Tests(unittest.TestCase):
         b=estimate_beta(pd.DataFrame({"market":x,"stock":[.001+1.5*v for v in x]}))
         self.assertAlmostEqual(b["beta"],1.5)
         self.assertAlmostEqual(b["r_squared"],1)
+    def test_rolling_beta(self):
+        import pandas as pd
+        from src.cost_of_capital import rolling_beta
+        dates=pd.date_range("2020-01-01",periods=36,freq="MS")
+        market=[(i-18)/1000 for i in range(36)]
+        stock=[.002+1.7*x for x in market]
+        out=rolling_beta(pd.DataFrame({"date":dates,"market":market,"stock":stock}),window=12)
+        self.assertEqual(len(out),25)
+        self.assertAlmostEqual(out.beta.iloc[-1],1.7)
+        self.assertEqual(out.observations.iloc[-1],12)
     def test_data(self):
         self.assertAlmostEqual(parse_treasury(b"Date,10 Yr\n01/02/2024,4.0\n").risk_free.iloc[0],.04)
         with self.assertRaises(ValueError):
