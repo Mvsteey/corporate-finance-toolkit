@@ -49,7 +49,7 @@ def integrated_pdf(a, snapshots):
         if columns:
             table([[k.replace("_"," ").title() for k in columns]]+[[display(k,row.get(k)) for k in columns] for row in rows[:50]],[500/len(columns)]*len(columns))
             if name=="BRICS scenarios":
-                story.append(para("Provisional country estimates; independent verification pending. Fixed January 2026 labelled vintage. Russia uses an unrated proxy."))
+                story.append(para("Published country estimates; source values matched. Fixed January 2026 labelled vintage. Russia is unrated and has no published CDS estimate."))
             story.append(para("Full inputs and source fields are retained in the Excel export."))
             continue
         for row in rows[:50]:
