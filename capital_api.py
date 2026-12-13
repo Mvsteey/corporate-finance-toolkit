@@ -5,7 +5,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 from src.cost_of_capital import CapitalInputs, calculate, estimate_beta, rolling_beta, industry_beta, interest_cost, synthetic_spread, market_debt_weight, dcf_patch, unlever, relever
 from src.capital_data import parse_returns, treasury_yields
-from src.cf02_research import apple_beta, apple_returns, brics_comparison, debt_facts, excel_report, html_report
+from src.cf02_research import apple_beta, apple_returns, brics_comparison, debt_facts, historical_debt_costs, excel_report, html_report
 from src.sec import fetch_companyfacts
 
 app=FastAPI(title="Cost of Capital Analytics")
@@ -84,6 +84,12 @@ class SEC(BaseModel):
     opening_end:str
     closing_end:str
     cutoff:str
+@app.post("/api/sec/debt-history")
+def sec_debt_history(p:dict):
+    def run():
+        payload=fetch_companyfacts(p["cik"],p["contact"])
+        return records(historical_debt_costs(payload,p["as_of"],int(p.get("years",5))))
+    return guard(run)
 @app.post("/api/sec")
 def sec(p:SEC):
     def run():

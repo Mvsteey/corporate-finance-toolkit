@@ -24,3 +24,8 @@ Excel and printable HTML exports contain current assumptions, base results, BRIC
 ## Rolling beta extension
 
 User-uploaded return CSVs can be analysed with trailing 24-observation OLS beta. Each estimate is dated at the final observation in its window and includes R-squared and observation count. The API permits window configuration; a minimum of 12 paired returns is enforced. Estimates are backward-looking and sensitive to window, benchmark, currency, frequency and outliers. Classical OLS intervals are not robust to heteroskedasticity or serial correlation. No third-party market data is redistributed.
+
+
+## Historical SEC cost of debt
+
+The series divides annual reported interest expense by average opening and closing gross debt. Gross debt includes current and noncurrent long-term debt and commercial paper. Missing facts are flagged incomplete, never imputed as zero. Facts are selected from annual 10-K/10-K-A filings available by the as-of cutoff. This is a backward-looking accounting proxy, not a quoted marginal borrowing rate; leases, discounts, capitalised interest and taxonomy coverage affect comparability.

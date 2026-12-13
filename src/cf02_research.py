@@ -54,6 +54,31 @@ def debt_facts(payload,opening_end,closing_end,as_of):
         cost=interest_cost(df.iloc[6].value,df.iloc[:3].value.sum(),df.iloc[3:6].value.sum())
     return df,cost
 
+def historical_debt_costs(payload, as_of, years=5):
+    """Annual interest expense divided by average opening and closing gross debt."""
+    from datetime import date
+    from src.sec import debt_facts
+    date.fromisoformat(as_of)
+    if not isinstance(years,int) or not 2 <= years <= 10:
+        raise ValueError("years must be between 2 and 10")
+    facts=payload["facts"]["us-gaap"]
+    ends=set()
+    for tag in ("LongTermDebtCurrent","LongTermDebtNoncurrent","CommercialPaper"):
+        for row in facts.get(tag,{}).get("units",{}).get("USD",[]):
+            if row.get("form") in ("10-K","10-K/A") and not row.get("start") and row.get("filed","9999")<=as_of:
+                ends.add(row["end"])
+    rows=[]
+    for opening,closing in zip(sorted(ends)[:-1],sorted(ends)[1:]):
+        if not 330 <= (date.fromisoformat(closing)-date.fromisoformat(opening)).days <= 400:
+            continue
+        detail,cost=debt_facts(payload,opening,closing,as_of)
+        if detail.value.isna().any() or cost is None:
+            rows.append({"period_end":closing,"average_debt":None,"interest_expense":None,"cost_of_debt":None,"status":"Incomplete SEC facts"})
+        else:
+            rows.append({"period_end":closing,"average_debt":(detail.iloc[:3].value.sum()+detail.iloc[3:6].value.sum())/2,"interest_expense":detail.iloc[6].value,"cost_of_debt":cost,"status":"Calculated from reported facts"})
+    if not rows: raise ValueError("No consecutive annual debt periods found")
+    return pd.DataFrame(rows[-years:])
+
 def report_tables(a):
     return {"Summary":pd.DataFrame([calculate(a)]),"Assumptions":pd.DataFrame([asdict(a)]),
             "BRICS scenarios":brics_comparison(a),"Apple annual returns":apple_returns(),
