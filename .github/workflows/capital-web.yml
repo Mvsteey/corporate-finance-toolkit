@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   web:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,9 +22,12 @@ jobs:
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
-      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
         working-directory: frontend
       - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Dependency audit
+        run: npm audit --json > ../npm-audit.json || true
         working-directory: frontend
       - name: Browser acceptance
         run: |
@@ -36,3 +39,13 @@ jobs:
             sleep 1
           done
           node tests/acceptance.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cf02-qa
+          path: |
+            npm-audit.json
+            frontend/test-artifacts/
+            /tmp/cf02-api.log
+            /tmp/cf02-web.log
+          if-no-files-found: warn
