@@ -55,6 +55,11 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual(wb["Summary"]["B4"].data_type,"f")
         self.assertEqual(wb["Sensitivity"]["B2"].data_type,"f")
         self.assertEqual(wb["Market research"]["A2"].data_type,"s")
+    def test_pdf_report(self):
+        from src.pdf_report import integrated_pdf
+        data=integrated_pdf(self.a,{"Market research":[{"source":"<test>","value":.05}]})
+        self.assertTrue(data.startswith(b"%PDF-"))
+        self.assertIn(b"%%EOF",data[-100:])
     def test_exports(self):
         self.assertIn("BRICS scenarios",html_report(self.a))
         self.assertIn("Apple beta",load_workbook(BytesIO(excel_report(self.a))).sheetnames)

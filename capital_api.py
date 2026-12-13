@@ -8,6 +8,7 @@ from src.capital_data import parse_returns, treasury_yields
 from src.cf02_research import apple_beta, apple_returns, brics_comparison, country_catalog, global_comparison, debt_facts, historical_debt_costs, excel_report, html_report
 from src.sec import fetch_companyfacts
 from src.integrated_report import integrated_excel
+from src.pdf_report import integrated_pdf
 from src.market_series import market_series, historical_erp
 
 app=FastAPI(title="Cost of Capital Analytics")
@@ -149,6 +150,10 @@ class IntegratedReport(BaseModel):
     countries:list[dict]=[]
     market_series:list[dict]=[]
     rolling_beta:list[dict]=[]
+
+@app.post("/api/report/pdf")
+def report_pdf(p:IntegratedReport):
+    return guard(lambda:Response(integrated_pdf(p.base.engine(),{"Custom scenarios":p.scenarios,"Country comparisons":p.countries,"Market research":p.market_series,"Rolling beta":p.rolling_beta}),media_type="application/pdf",headers={"Content-Disposition":'attachment; filename="capital-research.pdf"'}))
 
 @app.post("/api/report/xlsx")
 def report_xlsx(p:IntegratedReport):
