@@ -5,7 +5,7 @@ import csv
 import io
 
 ROOT=Path(__file__).resolve().parents[1]/"data"/"research"
-KINDS=("crp","erp","beta","asset_beta")
+KINDS=("crp","erp","beta","asset_beta","cash_adjusted_beta")
 def library(kind,root=ROOT):
     if kind not in KINDS: raise ValueError("Unknown series type")
     rows=[]

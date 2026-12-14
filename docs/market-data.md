@@ -14,3 +14,6 @@ Normalize dated workbooks to CSV columns date,market,value,source,method. Use IS
 Use python -m src.archive_normalizer --help and python -m src.archive_batch --help. Inspect original worksheet names, headers and units before mapping. Install xlrd for legacy XLS. Acquisition manifest example is in data/research/archive-manifest.example.json. Verify archive links and usage permissions before redistribution.
 
 Coverage and inventory diagnostics establish structural completeness, not source accuracy. Historical panels are not bundled. Hamada relevering assumes negligible debt beta and market-value D/E.
+
+## Cash-adjusted beta
+Separate research-only category: data/research/cash_adjusted_beta. Historical year-end dates are normalized labels, not confirmed observation dates. January 2025 snapshot uses workbook update date. Do not directly apply these operating asset betas to equity WACC without a separate cash and leverage adjustment. User reported 479 local observations from betaGlobal24.xls; source reconciliation remains outstanding. No third-party data bundled.

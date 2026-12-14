@@ -5,7 +5,7 @@ import math
 from datetime import date
 
 def market_series(raw, kind):
-    if kind not in ("erp","crp","beta","asset_beta"):
+    if kind not in ("erp","crp","beta","asset_beta","cash_adjusted_beta"):
         raise ValueError("Unknown series type")
     if len(raw)>2_000_000:
         raise ValueError("CSV exceeds 2 MB")
