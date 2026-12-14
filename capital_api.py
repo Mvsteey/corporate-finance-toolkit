@@ -150,7 +150,13 @@ def diagnostics(p:Diagnostics):
         label,spread=synthetic_spread(p.coverage)
         return {"asset_beta":asset,"levered_beta":levered,"historical_debt_cost":interest_cost(p.interest,p.opening,p.closing),"credit_label":label,"illustrative_spread":spread,"market_debt_weight":market_debt_weight(p.debt,p.equity)}
     return guard(run)
+class CRPOrigin(BaseModel):
+    country: str
+    as_of: str
+    value: float
+
 class IntegratedReport(BaseModel):
+    crp_origin: CRPOrigin | None = None
     base:Assumptions
     scenario_overrides:dict[str,dict[str,float]]={}
     country_inputs:list[CountryInput]=[]
@@ -165,7 +171,15 @@ def report_snapshots(p:IntegratedReport):
     brics=records(brics_comparison(a))
     for row in brics:
         row["verification"]="Source-labelled; full audit pending; not a live quote"
-    return {"Custom scenarios":scenarios,"Country comparisons":countries_rows,"BRICS scenarios":brics,"Market research":p.market_series,"Rolling beta":p.rolling_beta,"Historical debt":p.debt_history}
+    provenance=[]
+    if p.crp_origin is not None:
+        from src.historical_countries import compare, library
+        origin=p.crp_origin
+        row=compare(a,origin.as_of,[origin.country],library("crp"))[0]
+        if row["country_premium"] is None or abs(row["country_premium"]-a.country_premium)>1e-12 or abs(origin.value-a.country_premium)>1e-12:
+            raise ValueError("Historical CRP attribution no longer matches the installed observation")
+        provenance=[row]
+    return {"Applied CRP source":provenance,"Custom scenarios":scenarios,"Country comparisons":countries_rows,"BRICS scenarios":brics,"Market research":p.market_series,"Rolling beta":p.rolling_beta,"Historical debt":p.debt_history}
 
 @app.post("/api/report/pdf")
 def report_pdf(p:IntegratedReport):
