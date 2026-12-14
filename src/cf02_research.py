@@ -38,7 +38,7 @@ def brics_comparison(a):
         rows.append({"country":country,"rating":rating,"default_spread":spread,"mature_erp":MATURE_ERP,"country_premium":crp,
                      "published_total_erp":MATURE_ERP+crp,"country_exposure":a.country_exposure,
                      "equity_risk_addon":a.country_exposure*crp,"wacc_increment":result["wacc"]-baseline["wacc"],
-                     "source_date":"2026-01-05","source":PREMIUM_SOURCE,"estimate_note":"Unrated estimate; no published CDS estimate" if country=="Russia" else "Rating-based estimate",**result})
+                     "source_date":"2026-01-05","source":PREMIUM_SOURCE,"estimate_note":"Unverified illustrative proxy" if country=="Russia" else "Unverified illustrative estimate",**result})
     return pd.DataFrame(rows)
 
 def global_comparison(a, countries):

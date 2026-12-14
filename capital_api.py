@@ -170,7 +170,7 @@ def report_snapshots(p:IntegratedReport):
     countries_rows=countries(GlobalRequest(base=p.base,countries=p.country_inputs)) if p.country_inputs else []
     brics=records(brics_comparison(a))
     for row in brics:
-        row["verification"]="Source-labelled; full audit pending; not a live quote"
+        row["verification"]="Unverified legacy illustrative scenario; not a historical observation"
     provenance=[]
     if p.crp_origin is not None:
         from src.historical_countries import compare, library
