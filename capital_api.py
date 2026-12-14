@@ -206,3 +206,19 @@ def research_library(kind:str):
 def research_inventory():
     from src.research_inventory import inventory
     return inventory()
+
+
+class HistoricalCountryRequest(BaseModel):
+    base: Assumptions
+    as_of: str
+    countries: list[str]
+
+@app.get("/api/countries/historical/options")
+def historical_country_options():
+    from src.historical_countries import options, library
+    return guard(lambda: options(library("crp")))
+
+@app.post("/api/countries/historical")
+def historical_countries(p: HistoricalCountryRequest):
+    from src.historical_countries import compare, library
+    return guard(lambda: compare(p.base.engine(), p.as_of, p.countries, library("crp")))
