@@ -9,3 +9,10 @@
 - Numerical regression tests and browser acceptance.
 
 Known limitations: provisional benchmark values, unpopulated historical panels, live SEC and desktop report acceptance outstanding. No release date assigned.
+
+## Release candidate — sovereign research integration
+- Exact-date historical country comparison API and React workspace.
+- Missing observations remain null; no automatic proxy substitution.
+- Applied CRP provenance revalidated for Excel/PDF exports.
+- Legacy illustrative benchmarks explicitly labelled.
+- Historical regression test uses unittest for CI compatibility.

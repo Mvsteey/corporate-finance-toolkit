@@ -41,3 +41,10 @@ Built-in country, ERP and industry benchmarks are provisional transcriptions, no
 [Methodology](docs/financial-methodology-audit.md) · [Data guide](docs/market-data.md) · [Release gates](docs/cf02-release-checklist.md) · [Changelog](CHANGELOG-CF02.md)
 
 Release candidate only; no tag or merge approved. Educational research software, not investment advice.
+
+## Historical sovereign research
+The Scenarios workspace prioritizes exact-date imported country risk premiums. Select a date and up to 50 countries; unavailable observations remain N/A. Apply a selected CRP to the Calculator; Excel and PDF exports revalidate its provenance against the installed library. Legacy benchmarks are illustrative and unverified.
+
+Local research inventory reported by the project owner: 65 US implied ERP, 1,542 CRP, 96 levered beta, 96 unlevered beta and 479 cash-adjusted beta observations (2,278 total). These are local imports, not a bundled or live data feed. Structural validation does not establish source accuracy or redistribution rights. Use a separately justified mature-market ERP for sovereign comparisons; historical US ERP is not automatically equivalent.
+
+Release gate: do not distribute third-party workbooks or derived datasets without confirming applicable permissions. Local application operation has been reported successful by the owner; individual desktop export and live SEC acceptance evidence remains to be recorded.
