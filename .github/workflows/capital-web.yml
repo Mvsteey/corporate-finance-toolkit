@@ -1,0 +1,51 @@
+name: Capital web validation
+on:
+  push:
+    branches: [develop/cf02]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt -r requirements-capital-api.txt
+      - run: python -m unittest discover -s tests -p test_capital_api.py -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Dependency audit
+        run: npm audit --audit-level=high --json > ../npm-audit.json
+        working-directory: frontend
+      - name: Browser acceptance
+        run: |
+          python -m uvicorn capital_api:app --host 127.0.0.1 --port 8000 > /tmp/cf02-api.log 2>&1 &
+          cd frontend
+          npm run dev -- --port 5173 --strictPort > /tmp/cf02-web.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fs http://127.0.0.1:8000/docs >/dev/null && curl -fs http://127.0.0.1:5173 >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/acceptance.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cf02-qa
+          path: |
+            npm-audit.json
+            frontend/test-artifacts/
+            /tmp/cf02-api.log
+            /tmp/cf02-web.log
+          if-no-files-found: warn

@@ -1,0 +1,2 @@
+# Design system
+Navy #0F172A, emerald #10B981, amber #F59E0B, red #EF4444; light #F8FAFC and dark #0B1120. Inter and JetBrains Mono preferred with system fallbacks. Streamlit and Plotly retained to preserve Python integration. Four workspaces, synchronized controls, live calculation, scenario shocks, progressive disclosure and printable HTML/Excel. No fabricated historical trends. Native Streamlit limitations: full mobile drawers, custom animation, click tooltips, search and avatar not implemented. Browser QA pending.
